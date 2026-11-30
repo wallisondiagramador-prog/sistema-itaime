@@ -368,6 +368,14 @@
   .hist-tabela td { vertical-align: top; font-size: 13.5px; }
   .hist-mudou div { margin: 1px 0; } .hist-mudou b { font-weight: 600; color: var(--suave); }
   .acao-hist { font-weight: 700; } .acao-hist.criou { color: var(--verde); } .acao-hist.alterou { color: #9a6a00; } .acao-hist.apagou { color: var(--erro); }
+  .pop-just { position: fixed; z-index: 60; width: 270px; background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,20,.18); padding: 12px; }
+  .pop-just h4 { margin: 0 0 2px; font-size: 14px; } .pop-just p { margin: 0 0 8px; font-size: 12px; color: var(--suave); }
+  .pop-just .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .pop-just .chips button { border: 1px solid var(--borda); background: var(--fundo); border-radius: 99px; padding: 2px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+  .pop-just .chips button:hover { border-color: var(--verde); }
+  .pop-just input { width: 100%; margin-bottom: 8px; }
+  .pop-just .acoes { display: flex; justify-content: flex-end; gap: 6px; }
+  .fr-tag-just { display: inline-block; background: #e5f4e4; color: var(--verde-escuro); font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 0; cursor: pointer; font-family: inherit; white-space: nowrap; flex: none; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
   .fr-tag-atestado { display: inline-block; background: #e0ecff; color: #1f4f9c; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
   td.fr-a { color: #1f4f9c; font-weight: 700; text-align: center; }
   .pa-sit { font-weight: 600; } .pa-sit.pa-falta { color: var(--erro); } .pa-sit.pa-atestado { color: #1f4f9c; }
@@ -4318,7 +4326,7 @@ function mostrarRevisao(folha, loc, analise, jaTem) {
         <div class="fr-itens">${itens.map((it, i) => `
           <div class="fr-item ${it.conferir && !it.conferido ? 'conferir' : ''}" data-i="${i}">
             <span class="fr-num">${it.num}</span>
-            <div class="fr-nome">${esc(it.nome)}${it.atestado ? ` <span class="fr-tag-atestado">${it.rotuloJust || 'Atestado'}</span>` : ''}${it.conferir && !it.conferido ? `<small>${esc(it.conferir)}</small>` : ''}</div>
+            <div class="fr-nome">${esc(it.nome)}${it.atestado ? ` <span class="fr-tag-atestado">${it.rotuloJust || 'Atestado'}</span>` : ''}${!it.falta ? tagJust(it.just, i) : ''}${it.conferir && !it.conferido ? `<small>${esc(it.conferir)}</small>` : ''}</div>
             ${it.conferir && !it.conferido ? `<button class="botao leve pequeno" data-ok="${i}">Está certo</button>` : ''}
             <button class="fr-estado ${it.falta ? 'falta' : 'presente'}" data-alternar="${i}">${it.falta ? 'Falta' : 'Presente'}</button>
           </div>`).join('')}</div>
@@ -4329,7 +4337,13 @@ function mostrarRevisao(folha, loc, analise, jaTem) {
         <button class="botao" id="lf-salvar">Salvar chamada${conferir ? ` (${conferir} sem conferir)` : ''}</button>
       </div>`;
     $('#lf-foto').appendChild(desenharRetificada(loc.ret, analise, itens, true));
-    corpo.querySelectorAll('[data-alternar]').forEach(b => b.onclick = () => { const it = itens[b.dataset.alternar]; it.falta = !it.falta; it.conferido = true; desenhar(); });
+    corpo.querySelectorAll('[data-alternar]').forEach(b => b.onclick = async () => {
+      const it = itens[b.dataset.alternar]; it.falta = !it.falta; it.conferido = true;
+      if (it.falta) it.just = null;
+      else if (!it.atestado) { const j = await perguntarJustificativa(b, it.nome, null); if (j) it.just = j; }
+      desenhar(); });
+    corpo.querySelectorAll('[data-just]').forEach(b => b.onclick = async () => {
+      const it = itens[b.dataset.just], j = await perguntarJustificativa(b, it.nome, it.just); if (j !== null) { it.just = j || null; desenhar(); } });
     corpo.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { itens[b.dataset.ok].conferido = true; desenhar(); });
     $('#lf-outra').onclick = abrirLeituraFolha;
     $('#lf-salvar').onclick = (e) => salvarLeitura(e.target);
@@ -4350,9 +4364,11 @@ function mostrarRevisao(folha, loc, analise, jaTem) {
       const { error } = await db.storage.from('frequencia').upload(caminho, blob, { upsert: true, contentType: 'image/jpeg' });
       if (!error) foto = caminho;
     } catch (e) { /* segue sem a foto */ }
-    const { error } = await db.rpc('salvar_chamada', { p_turma: folha.turma_id, p_data: folha.data, p_ano: folha.ano_letivo,
+    const { data: chId, error } = await db.rpc('salvar_chamada', { p_turma: folha.turma_id, p_data: folha.data, p_ano: folha.ano_letivo,
       p_alunos: folha.alunos, p_faltas: itens.filter(x => x.falta).map(x => x.id), p_origem: 'folha', p_folha: folha.id, p_foto: foto });
     if (error) { botao.disabled = false; botao.textContent = 'Salvar chamada'; return msg('Não foi possível salvar: ' + esc(error.message)); }
+    const ej = await gravarJustificativas(chId, itens.filter(x => !x.falta && x.just).map(x => [x.id, x.just]));
+    if (ej) { botao.disabled = false; botao.textContent = 'Salvar chamada'; return msg('A chamada foi salva, mas a justificativa não: ' + esc(ej.message)); }
     const faltas = itens.filter(x => x.falta);
     corpo.innerHTML = `<div class="aviso">Chamada da <strong>${esc(turma)}</strong> de ${esc(data(folha.data))} salva:
         ${itens.length - faltas.length} presentes e ${faltas.length} ${faltas.length === 1 ? 'falta' : 'faltas'}.${foto ? '' : ' (A imagem da folha não foi guardada.)'}</div>
@@ -4365,6 +4381,42 @@ function mostrarRevisao(folha, loc, analise, jaTem) {
   desenhar();
 }
 
+// ---------- janela flutuante "Justificar" (ao tirar a falta de um aluno) ----------
+// devolve o motivo (texto), '' para tirar a justificativa, ou null se a pessoa pular
+const JUST_PADRAO = 'Atraso justificado';
+function perguntarJustificativa(ancora, nome, atual) {
+  document.querySelector('.pop-just')?.remove();
+  return new Promise(ok => {
+    const pop = document.createElement('div');
+    pop.className = 'pop-just';
+    pop.innerHTML = `<h4>Justificar</h4><p>${esc(nome)} fica como presente. Motivo do atraso:</p>
+      <div class="chips">${['Chegou atrasado', 'Consulta médica', 'Exame', 'Dentista'].map(m => `<button type="button">${m}</button>`).join('')}</div>
+      <input type="text" maxlength="120" placeholder="Motivo (opcional)" value="${esc(atual && atual !== JUST_PADRAO ? atual : '')}">
+      <div class="acoes">${atual ? '<button class="botao leve pequeno" data-a="tirar">Tirar justificativa</button>' : '<button class="botao leve pequeno" data-a="pular">Pular</button>'}
+        <button class="botao pequeno" data-a="ok">Justificar</button></div>`;
+    document.body.appendChild(pop);
+    const r = ancora.getBoundingClientRect(), w = 270, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
+    pop.style.top = (r.bottom + 6 + h > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    const campo = pop.querySelector('input');
+    const fim = (v) => { pop.remove(); document.removeEventListener('mousedown', fora, true); document.removeEventListener('keydown', tecla, true); ok(v); };
+    const fora = (e) => { if (!pop.contains(e.target)) fim(null); };
+    const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fim(null); } if (e.key === 'Enter') { e.preventDefault(); fim(campo.value.trim() || JUST_PADRAO); } };
+    setTimeout(() => { document.addEventListener('mousedown', fora, true); document.addEventListener('keydown', tecla, true); }, 0);
+    pop.querySelectorAll('.chips button').forEach(b => b.onclick = () => { campo.value = b.textContent; campo.focus(); });
+    pop.querySelector('[data-a="ok"]').onclick = () => fim(campo.value.trim() || JUST_PADRAO);
+    const outro = pop.querySelector('[data-a="pular"], [data-a="tirar"]');
+    outro.onclick = () => fim(outro.dataset.a === 'tirar' ? '' : null);
+    campo.focus();
+  });
+}
+const tagJust = (j, i) => j ? ` <button type="button" class="fr-tag-just" data-just="${i}" title="Justificado: ${esc(j)} (toque para mudar)">✓ ${j !== JUST_PADRAO ? esc(j) : 'Justificado'}</button>` : '';
+// grava as justificativas depois de salvar a chamada (só de quem mudou)
+async function gravarJustificativas(chamadaId, mudou) {
+  const res = await Promise.all(mudou.map(([aluno, j]) => db.from('frequencia').update({ justificativa: j || null }).eq('chamada_id', chamadaId).eq('aluno_id', aluno)));
+  return res.find(r => r.error)?.error;
+}
+
 // ---------- corrigir ou lançar uma chamada à mão ----------
 async function editarChamada(turmaId, dia) {
   $('#fundo-ficha').classList.remove('escondido'); $('#ficha').classList.remove('largo');
@@ -4372,11 +4424,11 @@ async function editarChamada(turmaId, dia) {
   const { data: ch } = await db.from('chamadas').select('*').eq('turma_id', turmaId).eq('data', dia).maybeSingle();
   let lista = [];
   if (ch) {
-    const { data: fr } = await db.from('frequencia').select('aluno_id, faltou').eq('chamada_id', ch.id);
+    const { data: fr } = await db.from('frequencia').select('aluno_id, faltou, justificativa').eq('chamada_id', ch.id);
     const ordem = alunosAtivosDaTurma(turmaId);
-    lista = (fr || []).map(x => ({ id: x.aluno_id, faltou: x.faltou }))
+    lista = (fr || []).map(x => ({ id: x.aluno_id, faltou: x.faltou, just: x.justificativa || null, justAntes: x.justificativa || null }))
       .sort((a, b) => ((ordem.indexOf(a.id) + 1) || 999) - ((ordem.indexOf(b.id) + 1) || 999) || (estado.alunos.get(a.id)?.nome || '').localeCompare(estado.alunos.get(b.id)?.nome || '', 'pt-BR'));
-  } else lista = alunosAtivosDaTurma(turmaId).map(id => ({ id, faltou: false }));
+  } else lista = alunosAtivosDaTurma(turmaId).map(id => ({ id, faltou: false, just: null, justAntes: null }));
   const atestadosDia = await atestadosDoDia(dia);
   $('#ficha').innerHTML = `
     <div class="modal-topo"><div><h2>${esc(nomeTurma(turmaId))} · ${esc(data(dia))}</h2>
@@ -4385,7 +4437,8 @@ async function editarChamada(turmaId, dia) {
       <button class="fechar" aria-label="Fechar">×</button></div>
     <div class="secao">
       <p class="subtitulo" style="margin:0 0 10px">Marque quem <strong>faltou</strong>.</p>
-      <div class="fr-lista-manual">${lista.map(x => `<label><input type="checkbox" value="${x.id}" ${x.faltou ? 'checked' : ''}> ${esc(estado.alunos.get(x.id)?.nome || '(aluno apagado)')}${atestadosDia.has(x.id) ? ` <span class="fr-tag-atestado">${rotuloJustificativa(atestadosDia.get(x.id))}</span>` : ''}</label>`).join('')}</div>
+      <div class="fr-lista-manual" id="ch-lista"></div>
+      <p class="subtitulo" style="margin:8px 0 0">Ao tirar a falta de um aluno abre a janela <strong>Justificar</strong> (atraso, consulta…). Na lista do professor ele sai como "Presença (com atraso justificado)".</p>
       ${atestadosDia.size ? '<p class="subtitulo" style="margin:8px 0 0">Quem está com <strong>Atestado</strong> ou <strong>Justificado</strong> (evento) tem a falta abonada: não conta como falta nem gera alerta.</p>' : ''}
       ${ch?.foto ? '<div class="linha-acao"><button class="botao leve" id="ch-foto">Ver a folha fotografada</button></div>' : ''}
       ${ch ? `<div class="linha-acao"><button class="botao leve" id="ch-apagar">Apagar esta chamada…</button></div>
@@ -4395,6 +4448,18 @@ async function editarChamada(turmaId, dia) {
     <div id="msg-ch" class="aviso erro escondido" style="margin:0 24px 14px"></div>
     <div class="rodape-ficha"><button class="botao leve" id="ch-cancelar">Cancelar</button><button class="botao" id="ch-salvar">Salvar</button></div>`;
   $('#ficha .fechar').onclick = fecharFicha; $('#ch-cancelar').onclick = fecharFicha;
+  const desenharLista = () => {
+    $('#ch-lista').innerHTML = lista.map((x, i) => `<label><input type="checkbox" value="${x.id}" data-i="${i}" ${x.faltou ? 'checked' : ''}> ${esc(estado.alunos.get(x.id)?.nome || '(aluno apagado)')}${atestadosDia.has(x.id) ? ` <span class="fr-tag-atestado">${rotuloJustificativa(atestadosDia.get(x.id))}</span>` : ''}${!x.faltou ? tagJust(x.just, i) : ''}</label>`).join('');
+    $('#ch-lista').querySelectorAll('input').forEach(c => c.onchange = async () => {
+      const x = lista[c.dataset.i]; x.faltou = c.checked;
+      if (x.faltou) x.just = null;
+      else if (!atestadosDia.has(x.id)) { const j = await perguntarJustificativa(c, estado.alunos.get(x.id)?.nome || '', null); if (j) x.just = j; }
+      desenharLista(); });
+    $('#ch-lista').querySelectorAll('[data-just]').forEach(b => b.onclick = async (e) => {
+      e.preventDefault(); const x = lista[b.dataset.just];
+      const j = await perguntarJustificativa(b, estado.alunos.get(x.id)?.nome || '', x.just); if (j !== null) { x.just = j || null; desenharLista(); } });
+  };
+  desenharLista();
   const erro = (m) => { $('#msg-ch').textContent = m; $('#msg-ch').classList.remove('escondido'); };
   const depois = () => { fecharFicha(); paginaFrequencia(); };
   if ($('#ch-foto')) $('#ch-foto').onclick = async () => {
@@ -4410,10 +4475,12 @@ async function editarChamada(turmaId, dia) {
   $('#ch-salvar').onclick = async (e) => {
     if (!lista.length) return erro('Esta turma não tem alunos ativos.');
     e.target.disabled = true;
-    const faltas = [...document.querySelectorAll('.fr-lista-manual input:checked')].map(c => Number(c.value));
-    const { error } = await db.rpc('salvar_chamada', { p_turma: turmaId, p_data: dia, p_ano: ch?.ano_letivo || ANO_LETIVO, p_alunos: lista.map(x => x.id),
+    const faltas = lista.filter(x => x.faltou).map(x => x.id);
+    const { data: chId, error } = await db.rpc('salvar_chamada', { p_turma: turmaId, p_data: dia, p_ano: ch?.ano_letivo || ANO_LETIVO, p_alunos: lista.map(x => x.id),
       p_faltas: faltas, p_origem: ch?.origem || 'manual', p_folha: ch?.folha_id ?? null, p_foto: null });
     if (error) { e.target.disabled = false; return erro('Não foi possível salvar: ' + error.message); }
+    const ej = await gravarJustificativas(chId, lista.filter(x => !x.faltou && (x.just || null) !== (x.justAntes || null)).map(x => [x.id, x.just]));
+    if (ej) { e.target.disabled = false; return erro('A chamada foi salva, mas a justificativa não: ' + ej.message); }
     depois();
   };
 }
@@ -4565,18 +4632,21 @@ function situacaoNaAula(id, aula, ctx) {
   if (!ctx.chamada) return { cod: 'sem', texto: 'Chamada do dia não lançada' };
   const f = ctx.freq.get(id);
   if (f === undefined) return { cod: 'sem', texto: 'Fora da chamada do dia' };
-  return f ? { cod: 'falta', texto: 'Faltou' } : { cod: 'presente', texto: 'Presente' };
+  if (f) return { cod: 'falta', texto: 'Faltou' };
+  const j = ctx.just?.get(id);
+  return j ? { cod: 'presente', just: true, texto: 'Presença (com atraso justificado)' + (j !== JUST_PADRAO ? ' — ' + j : '') } : { cod: 'presente', texto: 'Presente' };
 }
 async function montarListaPorAula(turmaId, dia, aula) {
   const [ch, atestados, saidas] = await Promise.all([
     db.from('chamadas').select('id').eq('turma_id', turmaId).eq('data', dia).maybeSingle(),
     atestadosDoDia(dia), saidasDoDia(dia)]);
-  let freq = new Map();
+  let freq = new Map(), just = new Map();
   if (ch.data) {
-    const { data: fr } = await db.from('frequencia').select('aluno_id, faltou').eq('chamada_id', ch.data.id);
+    const { data: fr } = await db.from('frequencia').select('aluno_id, faltou, justificativa').eq('chamada_id', ch.data.id);
     freq = new Map((fr || []).map(x => [x.aluno_id, x.faltou]));
+    just = new Map((fr || []).filter(x => !x.faltou && x.justificativa).map(x => [x.aluno_id, x.justificativa]));
   }
-  const ctx = { chamada: ch.data, freq, atestados, saidas };
+  const ctx = { chamada: ch.data, freq, just, atestados, saidas };
   const linhas = alunosAtivosDaTurma(turmaId).map((id, i) => ({ id, num: i + 1, nome: estado.alunos.get(id)?.nome || '', ...situacaoNaAula(id, aula, ctx) }));
   const conta = (c) => linhas.filter(l => l.cod === c).length;
   return { linhas, chamada: !!ch.data, conta: { presente: conta('presente'), falta: conta('falta'), atestado: conta('atestado'), saiu: conta('saiu'), sem: conta('sem') },
@@ -4623,7 +4693,7 @@ function ligarListaPorAula(F) {
         <p class="imp-sub"><strong>Turma:</strong> ${esc(turma)} · <strong>Data:</strong> ${esc(data(dia))} (${esc(diaSemana(dia))}) · <strong>Aula:</strong> ${esc(rot)}</p>
         <p class="imp-sub">Presentes: <strong>${c.presente}</strong> · Faltaram: <strong>${c.falta}</strong> · Atestado/justificado: <strong>${c.atestado}</strong> · Saíram: <strong>${c.saiu}</strong>${atual.chamada ? '' : ' · <em>chamada do dia ainda não lançada</em>'}</p>
         <table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Situação</th><th style="width:30mm">Visto do professor</th></tr></thead>
-        <tbody>${atual.linhas.map(l => `<tr><td class="n">${l.num}</td><td>${esc(l.nome)}</td><td class="${['falta', 'atestado', 'saiu'].includes(l.cod) ? 'imp-destaque' : ''}">${esc(l.texto)}</td><td></td></tr>`).join('')}</tbody></table>
+        <tbody>${atual.linhas.map(l => `<tr><td class="n">${l.num}</td><td>${esc(l.nome)}</td><td class="${['falta', 'atestado', 'saiu'].includes(l.cod) || l.just ? 'imp-destaque' : ''}">${esc(l.texto)}</td><td></td></tr>`).join('')}</tbody></table>
         <p class="imp-rodape">Situação no momento da impressão: chamada do dia, atestados vigentes e autorizações de saída registradas pela coordenação.</p></div></div>
       <div class="imp-folha">${svgVerso(turma, dia, aula ? rot.split(' · ').slice(0, 2).join(' · ') : '')}</div>`;
     imprimirSemMargem();
