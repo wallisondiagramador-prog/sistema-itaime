@@ -4389,7 +4389,7 @@ function perguntarJustificativa(ancora, nome, atual) {
   return new Promise(ok => {
     const pop = document.createElement('div');
     pop.className = 'pop-just';
-    pop.innerHTML = `<h4>Justificar</h4><p>${esc(nome)} fica como presente. Motivo do atraso:</p>
+    pop.innerHTML = `<h4>Justificar</h4><p>${esc(nome)} fica como presente e a justificativa vai para as ocorrências do aluno. Motivo:</p>
       <div class="chips">${['Chegou atrasado', 'Consulta médica', 'Exame', 'Dentista'].map(m => `<button type="button">${m}</button>`).join('')}</div>
       <input type="text" maxlength="120" placeholder="Motivo (opcional)" value="${esc(atual && atual !== JUST_PADRAO ? atual : '')}">
       <div class="acoes">${atual ? '<button class="botao leve pequeno" data-a="tirar">Tirar justificativa</button>' : '<button class="botao leve pequeno" data-a="pular">Pular</button>'}
@@ -4438,7 +4438,7 @@ async function editarChamada(turmaId, dia) {
     <div class="secao">
       <p class="subtitulo" style="margin:0 0 10px">Marque quem <strong>faltou</strong>.</p>
       <div class="fr-lista-manual" id="ch-lista"></div>
-      <p class="subtitulo" style="margin:8px 0 0">Ao tirar a falta de um aluno abre a janela <strong>Justificar</strong> (atraso, consulta…). Na lista do professor ele sai como "Presença (com atraso justificado)".</p>
+      <p class="subtitulo" style="margin:8px 0 0">Ao tirar a falta de um aluno abre a janela <strong>Justificar</strong> (atraso, consulta…). Na lista do professor ele sai como "Presença (com atraso justificado)" e o motivo vai para as ocorrências do aluno.</p>
       ${atestadosDia.size ? '<p class="subtitulo" style="margin:8px 0 0">Quem está com <strong>Atestado</strong> ou <strong>Justificado</strong> (evento) tem a falta abonada: não conta como falta nem gera alerta.</p>' : ''}
       ${ch?.foto ? '<div class="linha-acao"><button class="botao leve" id="ch-foto">Ver a folha fotografada</button></div>' : ''}
       ${ch ? `<div class="linha-acao"><button class="botao leve" id="ch-apagar">Apagar esta chamada…</button></div>
