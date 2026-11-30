@@ -100,6 +100,57 @@
   .ev-alunos summary { cursor: pointer; color: var(--verde); font-size: 13px; }
   .ev-alunos div { font-size: 13px; padding-left: 8px; }
   .fr-eventos { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  /* ---------- Notas: configuração do ciclo, quadro e planilha ---------- */
+  .cfg-tabela { width: 100%; border-collapse: collapse; }
+  .cfg-tabela th, .cfg-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; text-align: left; }
+  .cfg-tabela tr.cfg-fora td:not(:first-child) { opacity: .35; pointer-events: none; }
+  .cfg-turma { display: flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+  .cfg-turma input { width: auto; }
+  .cfg-tipos { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  .cfg-tipo input, .cfg-chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .cfg-tipo span { display: block; padding: 4px 9px; font-size: 13px; cursor: pointer; border-right: 1px solid var(--borda); background: var(--branco); }
+  .cfg-tipo:last-child span { border-right: 0; color: var(--suave); }
+  .cfg-tipo input:checked + span { background: var(--verde); color: #fff; }
+  .cfg-tipo input:focus-visible + span, .cfg-chip input:focus-visible + span { outline: 2px solid var(--verde); outline-offset: 1px; }
+  .cfg-provas { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 7px; }
+  .cfg-tabela td.cfg-cel { min-width: 290px; }
+  .cfg-fase { font-size: 11px; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; margin: 0 2px 0 4px; }
+  .cfg-fase:first-child { margin-left: 0; }
+  .cfg-chip span { display: inline-block; padding: 2px 8px; font-size: 12.5px; border: 1px solid var(--borda); border-radius: 99px; cursor: pointer; color: var(--suave); }
+  .cfg-chip input:checked + span { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-escuro); font-weight: 600; }
+  .cfg-qtd { width: auto !important; padding: 1px 4px !important; font-size: 12.5px; border-radius: 6px; }
+  .ci-titulo { margin: 22px 0 8px; }
+  .ci-tabela { width: auto; min-width: 0; }
+  .ci-tabela th { text-align: center; } .ci-tabela th:first-child { text-align: left; min-width: 120px; }
+  .ci-tabela td { width: 150px; }
+  .ci-tipo { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; margin-top: 3px; background: var(--fundo); color: var(--suave); }
+  .ci-tipo.t-ita { background: #e8f1fd; color: #1f5fae; } .ci-tipo.t-ime { background: #fdeee6; color: #b4471a; } .ci-tipo.t-qualitativa { background: #f0eafb; color: #6040a8; }
+  .ci-cel { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 96px; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--branco); font: inherit; cursor: pointer; }
+  .ci-cel:hover { border-color: var(--verde); }
+  .ci-cel strong { font-size: 15px; } .ci-cel small { font-size: 11px; color: var(--suave); }
+  .ci-cel.ok { background: var(--verde-claro); border-color: #b9dcc8; }
+  .ci-alerta, .ci-pend { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 0 6px; margin-top: 2px; }
+  .ci-alerta { color: var(--alerta); background: var(--alerta-fundo); } .ci-pend { color: var(--erro); background: #fdecea; }
+  td.ci-vazio { text-align: center; color: var(--borda); }
+  .pl-regra { margin: 4px 0 12px; }
+  .pl-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; margin-bottom: 8px; border: 1px solid var(--borda); border-radius: 10px; background: var(--branco); }
+  .pl-faixa strong { font-size: 13.5px; margin-right: 4px; }
+  .pl-faixa input[type=text] { flex: 1; min-width: 200px; max-width: 360px; padding: 5px 8px; font-size: 13px; }
+  .pl-faixa.pl-falta { background: var(--alerta-fundo); border-color: #f2d28f; }
+  .pl-2ch { opacity: .8; font-style: italic; }
+  .pl-tabela th.pl-grupo { text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); border-bottom: 2px solid var(--borda); }
+  .pl-tabela th.g-provao { border-bottom-color: #2a78d6; } .pl-tabela th.g-fase2 { border-bottom-color: #1baf7a; }
+  .pl-tabela th.g-ling_pdf, .pl-tabela th.g-redacao { border-bottom-color: #eda100; } .pl-tabela th.g-qualitativa, .pl-tabela th.g-ref { border-bottom-color: #7148c4; }
+  .pl-tabela td.sub, .pl-tabela td.ref { color: var(--suave); background: var(--fundo); }
+  .pl-tabela td.col-2ch input { border-style: dashed; }
+  .m6-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .m6-col { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: var(--branco); }
+  .m6-col h4, .m6-imp h4 { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; }
+  .m6-col h4 small { color: var(--verde); font-size: 12px; }
+  .m6-col ol, .m6-imp ol { margin: 0; padding-left: 20px; font-size: 13.5px; }
+  .m6-col li { padding: 2px 0; cursor: pointer; } .m6-col li:hover span { color: var(--verde); }
+  .m6-col li, .m6-imp li { display: list-item; } .m6-col li b, .m6-imp li b { float: right; }
+  @media print { .m6-imp-grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; font-size: 9pt; } .m6-imp { border: 1px solid #999; padding: 4px 6px; } }
   /* ---------- Início ---------- */
   .in-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   .in-topo h1 { margin: 0 0 4px; }
@@ -2367,9 +2418,9 @@ async function painelHistorico() {
 // =====================================================================
 const MATERIAS = ['Matemática', 'Física', 'Química', 'Inglês', 'Linguagens'];
 const EXATAS = ['Matemática', 'Física', 'Química'];
-const NMS = { NM1: 'NM1 · ITA', NM2: 'NM2 · Provão ITA + Provão IME + Qualitativa', NM3: 'NM3 · IME' };
+const NMS = { NM1: 'NM1', NM2: 'NM2', NM3: 'NM3' };
 const MULT = { NM1: 1.5, NM2: 1, NM3: 1.5 };
-const TURMAS_NOTAS = [1, 2, 3, 4]; // 1ª A, 1ª B, 2ª A, 2ª B (3ª série e Cursinho entram depois)
+const TURMAS_NOTAS = [1, 2, 3, 4, 5, 6]; // 1ª A … 3ª B (o Cursinho fica de fora)
 
 const fmt = (n) => n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const nomeTurma = (id) => estado.turmas.find(t => t.id === id)?.nome || '';
@@ -2419,92 +2470,298 @@ function alertaNotas(msg) {
 // Calcula a linha de um aluno: soma das questões, 2ª chamada, nota real e com multiplicador
 // aplica = false quando a coordenação desmarcou o multiplicador daquele aluno. A nota final nunca passa de 10.
 // NM2 e Linguagens (NM1/NM3): nota real = média simples das colunas, só quando todas estão lançadas.
-function calcularLinha(valores, segunda, nm, aplica = true, materia = '') {
-  const presentes = valores.filter(v => v != null);
-  const soma = presentes.length ? Math.round(presentes.reduce((a, b) => a + b, 0) * 100) / 100 : null;
-  const media = valores.length && presentes.length === valores.length ? Math.round(soma / valores.length * 100) / 100 : null;
-  const real = segunda != null ? segunda : (nm === 'NM2' || materia === 'Linguagens' ? media : soma);
-  const final = real == null ? null : Math.min(10, Math.round(real * (aplica ? MULT[nm] : 1) * 100) / 100);
-  return { soma, real, final };
+// ---------- Modelo do ciclo: cada NM de cada turma é ITA, IME ou QUALITATIVA ----------
+const TIPOS_NM = { ITA: 'ITA', IME: 'IME', QUALITATIVA: 'Qualitativa' };
+const multDe = (tipo) => tipo === 'ITA' || tipo === 'IME' ? 1.5 : 1;
+const NOME_PARTE = { provao: '1ª fase · Provão', fase2: '2ª fase', ling_pdf: 'Prova de Linguagens', redacao: 'Redação',
+  ingles_pdf: 'Prova de Inglês', qualitativa: 'Prova qualitativa' };
+const colunaPdf = (q) => / \(PDF\)$/.test(q.professor);
+const nomeColuna = (q) => q.professor.replace(' (PDF)', '');
+const turmasDasNotas = () => estado.turmas.filter(t => /s[ée]rie/i.test(t.nome));
+// quais partes cada matéria tem, pela configuração da NM daquela turma
+function partesDaMateria(c, materia) {
+  if (!c || !c.tipo) return [];
+  if (c.tipo === 'QUALITATIVA') return ['qualitativa'];
+  const p = [];
+  const noProvao = ['Matemática', 'Física', 'Química', ...(c.tipo === 'ITA' ? ['Inglês'] : [])];
+  if (c.provao && noProvao.includes(materia)) p.push('provao');
+  if ({ 'Matemática': c.mat2, 'Física': c.fis2, 'Química': c.qui2 }[materia]) p.push('fase2');
+  if (c.ling2 && materia === 'Linguagens') p.push('ling_pdf', 'redacao');
+  if (c.ling2 && materia === 'Inglês' && c.tipo === 'IME') p.push('ingles_pdf');
+  return p;
 }
+// colunas de PDF de cada parte (cada prova tem a sua 2ª chamada)
+function colunasPdfDe(partes, qtd = 1) {
+  const out = [];
+  const par = (parte, nome) => { out.push({ parte, nome: `${nome} (PDF)` }); out.push({ parte, nome: `2ª chamada ${nome} (PDF)`, sub: `${nome} (PDF)` }); };
+  if (partes.includes('provao')) for (let i = 1; i <= qtd; i++) par('provao', qtd > 1 ? `Provão ${i}` : 'Provão');
+  if (partes.includes('ling_pdf')) par('ling_pdf', 'Linguagens');
+  if (partes.includes('ingles_pdf')) par('ingles_pdf', 'Inglês');
+  if (partes.includes('qualitativa')) par('qualitativa', 'Qualitativa');
+  return out;
+}
+const precisaProfessor = (partes) => partes.includes('fase2') || partes.includes('redacao');
+// texto curto de como a nota é feita
+function regraDaPlanilha(p, qtd) {
+  if (p.tipo === 'QUALITATIVA') return 'Nota real = média de (nota ITA + nota IME desta matéria no ciclo + prova qualitativa). Sem multiplicador.';
+  const desc = p.partes.map(x => x === 'provao' ? (qtd > 1 ? `média dos ${qtd} provões` : 'Provão') : x === 'fase2' ? '2ª fase (soma das questões)'
+    : x === 'ling_pdf' ? 'prova de Linguagens' : x === 'redacao' ? 'Redação' : 'prova de Inglês');
+  return `Nota real = ${desc.length > 1 ? 'média de ' + desc.join(' + ') : desc[0] || '—'}. Depois × 1,5 (máximo 10), desmarcável por aluno.`;
+}
+// cálculo de uma linha (igual ao do banco): média das partes; Qualitativa ainda tira a média com ITA e IME
+function calcularPlanilha(p, questoes, valorDe, segunda, refs = [], aplica = true) {
+  const partes = {}; let soma = null; let falta = false;
+  for (const parte of p.partes || []) {
+    const bases = questoes.filter(q => q.parte === parte && !q.substitui_id);
+    const vals = bases.map(b => { const s = questoes.find(x => x.substitui_id === b.id); return (s ? valorDe(s.id) : null) ?? valorDe(b.id) ?? null; });
+    const ok = vals.filter(v => v != null);
+    let v = null;
+    if (parte === 'fase2') {
+      soma = ok.length ? r2(ok.reduce((a, b) => a + b, 0)) : null;
+      v = segunda != null ? segunda : soma;
+    } else if (bases.length && ok.length === bases.length) v = ok.reduce((a, b) => a + b, 0) / bases.length;
+    partes[parte] = v;
+    if (v == null) falta = true;
+  }
+  const lista = Object.values(partes);
+  const base = !falta && lista.length ? r2(lista.reduce((a, b) => a + b, 0) / lista.length) : null;
+  let real = base;
+  if (p.tipo === 'QUALITATIVA') real = base != null && refs.every(x => x != null) ? r2([...refs, base].reduce((a, b) => a + b, 0) / (refs.length + 1)) : null;
+  const final = real == null ? null : Math.min(10, r2(real * (aplica ? multDe(p.tipo) : 1)));
+  return { partes, soma, real, final };
+}
+const somaPublica = (vals) => { const ok = vals.filter(v => v != null); return ok.length ? r2(ok.reduce((a, b) => a + b, 0)) : null; };
 
 // ---------- Lista de ciclos ----------
 async function paginaNotas() {
   $('#conteudo').innerHTML = '<div class="carregando">Carregando ciclos…</div>';
-  const { data: ciclos, error } = await db.from('ciclos').select('*').eq('ano_letivo', ANO_LETIVO).order('criado_em');
+  const [{ data: ciclos, error }, { data: cfg }] = await Promise.all([
+    db.from('ciclos').select('*').eq('ano_letivo', ANO_LETIVO).order('criado_em'),
+    db.from('ciclo_nms').select('ciclo_id, turma_id, nm, tipo')]);
   if (error) return erroNaTela(error);
+  const resumo = (cid) => {
+    const l = (cfg || []).filter(x => x.ciclo_id === cid);
+    return ['NM1', 'NM2', 'NM3'].map(nm => { const t = [...new Set(l.filter(x => x.nm === nm).map(x => TIPOS_NM[x.tipo]))]; return t.length ? `${nm}: ${t.join('/')}` : ''; }).filter(Boolean).join(' · ');
+  };
   $('#conteudo').innerHTML = `
-    <h1>Notas ${ANO_LETIVO}</h1>
-    <p class="subtitulo">Cada ciclo tem as notas NM1 (ITA), NM2 (Provão ITA + Provão IME + Prova Qualitativa) e NM3 (IME).</p>
-    ${permite('notas', 'editar') ? `<form class="barra" id="form-ciclo">
-        <input type="text" id="nome-ciclo" placeholder="Nome do novo ciclo (ex.: I Ciclo)" required style="max-width:320px">
-        <button class="botao">Criar ciclo</button></form>
-      <div id="msg-ciclo" class="aviso erro escondido"></div>` : ''}
+    <div class="barra"><h1 style="margin:0">Notas ${ANO_LETIVO}</h1><div class="espaco"></div>
+      ${permite('notas', 'editar') ? '<button class="botao" id="novo-ciclo">+ Novo ciclo</button>' : ''}</div>
+    <p class="subtitulo">Em cada ciclo, cada NM de cada turma é ITA, IME ou Qualitativa.</p>
     <div class="grade-turmas">${ciclos.map(c => `
       <button class="turma" data-ciclo="${c.id}"><div class="nome">${esc(c.nome)}</div>
-        <div class="subtitulo" style="margin:10px 0 0">Abrir notas →</div></button>`).join('')
+        <div class="subtitulo" style="margin:8px 0 0;font-size:13px">${esc(resumo(c.id) || 'sem configuração')}</div></button>`).join('')
       || '<p class="subtitulo">Nenhum ciclo criado ainda.</p>'}</div>`;
   document.querySelectorAll('[data-ciclo]').forEach(b => b.onclick = () => irPara('ciclo', Number(b.dataset.ciclo)));
-  const f = $('#form-ciclo');
-  if (f) f.onsubmit = async (e) => {
-    e.preventDefault();
-    const nome = $('#nome-ciclo').value.trim();
-    const { data, error } = await db.from('ciclos').insert({ nome, ano_letivo: ANO_LETIVO }).select().single();
-    if (error) { $('#msg-ciclo').textContent = /duplicate|unique/i.test(error.message) ? 'Já existe um ciclo com esse nome.' : error.message; $('#msg-ciclo').classList.remove('escondido'); return; }
-    irPara('ciclo', data.id);
-  };
+  if ($('#novo-ciclo')) $('#novo-ciclo').onclick = () => configurarCiclo(null);
 }
 
-// ---------- Um ciclo: quadro NM × matéria × turma ----------
+// ---------- Criar / configurar ciclo: turma × NM ----------
+async function configurarCiclo(ciclo) {
+  const novo = !ciclo;
+  let atual = [];
+  if (!novo) { const { data } = await db.from('ciclo_nms').select('*').eq('ciclo_id', ciclo.id); atual = data || []; }
+  const turmas = turmasDasNotas();
+  const padrao = (nm) => nm === 'NM2' ? { tipo: 'QUALITATIVA' } : { tipo: nm === 'NM1' ? 'ITA' : 'IME', provao: true, provao_qtd: 1, mat2: true, fis2: true, qui2: true, ling2: true };
+  const cfgDe = (t, nm) => atual.find(x => x.turma_id === t && x.nm === nm) || (novo ? padrao(nm) : { tipo: '' });
+  const ativa = (t) => novo ? true : atual.some(x => x.turma_id === t);
+  const celula = (t, nm) => {
+    const c = cfgDe(t, nm), prova = c.tipo === 'ITA' || c.tipo === 'IME';
+    const chip = (k, rot) => `<label class="cfg-chip"><input type="checkbox" data-k="${k}" ${c[k] ? 'checked' : ''}><span>${rot}</span></label>`;
+    return `<td class="cfg-cel" data-t="${t}" data-nm="${nm}">
+      <div class="cfg-tipos">${['ITA', 'IME', 'QUALITATIVA', ''].map(v => `<label class="cfg-tipo"><input type="radio" name="tp-${t}-${nm}" value="${v}" ${(c.tipo || '') === v ? 'checked' : ''}><span>${v ? TIPOS_NM[v] : '—'}</span></label>`).join('')}</div>
+      <div class="cfg-provas ${prova ? '' : 'escondido'}">
+        <span class="cfg-fase" title="1ª fase">1ª</span>${chip('provao', 'Provão')}<select class="cfg-qtd" title="Quantos provões (média)">${[1, 2, 3].map(n => `<option value="${n}" ${(c.provao_qtd || 1) === n ? 'selected' : ''}>${n}×</option>`).join('')}</select>
+        <span class="cfg-fase" title="2ª fase">2ª</span>${chip('mat2', 'Mat')}${chip('fis2', 'Fís')}${chip('qui2', 'Quí')}${chip('ling2', 'Ling')}</div></td>`;
+  };
+  $('#fundo-ficha').classList.remove('escondido');
+  $('#ficha').classList.add('largo');
+  $('#ficha').innerHTML = `
+    <div class="modal-topo"><div><h2>${novo ? 'Novo ciclo' : 'Configurar ciclo'}</h2><span class="etiqueta">${novo ? 'escolha o tipo de cada NM em cada turma' : esc(ciclo.nome)}</span></div>
+      <button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="secao">
+      ${novo ? '<label for="cfg-nome">Nome do ciclo</label><input type="text" id="cfg-nome" placeholder="Ex.: I Ciclo" style="max-width:320px">' : ''}
+      <div class="rolavel"><table class="cfg-tabela"><thead><tr><th>Turma</th><th>NM1</th><th>NM2</th><th>NM3</th></tr></thead>
+        <tbody>${turmas.map(t => `<tr data-linha-t="${t.id}" class="${ativa(t.id) ? '' : 'cfg-fora'}"><td><label class="cfg-turma"><input type="checkbox" data-turma-ativa="${t.id}" ${ativa(t.id) ? 'checked' : ''}> ${esc(nomeCurtoTurma(t))}</label></td>
+          ${['NM1', 'NM2', 'NM3'].map(nm => celula(t.id, nm)).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="barra" style="margin-top:10px"><button type="button" class="botao leve pequeno" id="cfg-copiar">Copiar a 1ª turma marcada para as outras</button>
+        <span class="subtitulo" style="margin:0">ITA/IME: × 1,5. Qualitativa: média de ITA + IME + prova qualitativa.</span></div>
+    </div>
+    <div id="msg-cfg" class="aviso erro escondido" style="margin:0 24px 14px"></div>
+    <div class="rodape-ficha"><button class="botao leve" id="cfg-cancelar">Cancelar</button><button class="botao" id="cfg-salvar">${novo ? 'Criar ciclo' : 'Salvar'}</button></div>`;
+  $('#ficha .fechar').onclick = fecharFicha; $('#cfg-cancelar').onclick = fecharFicha;
+  const ligar = () => {
+    document.querySelectorAll('.cfg-cel input[type=radio]').forEach(r => r.onchange = () => {
+      r.closest('.cfg-cel').querySelector('.cfg-provas').classList.toggle('escondido', !['ITA', 'IME'].includes(r.value));
+    });
+    document.querySelectorAll('[data-turma-ativa]').forEach(c => c.onchange = () => c.closest('tr').classList.toggle('cfg-fora', !c.checked));
+  };
+  ligar();
+  const lerCelula = (td) => {
+    const tipo = td.querySelector('input[type=radio]:checked')?.value || '';
+    const k = (n) => td.querySelector(`[data-k="${n}"]`).checked;
+    return tipo ? { turma_id: Number(td.dataset.t), nm: td.dataset.nm, tipo, ...(['ITA', 'IME'].includes(tipo)
+      ? { provao: k('provao'), provao_qtd: Number(td.querySelector('.cfg-qtd').value), mat2: k('mat2'), fis2: k('fis2'), qui2: k('qui2'), ling2: k('ling2') }
+      : { provao: false, provao_qtd: 1, mat2: false, fis2: false, qui2: false, ling2: false }) } : null;
+  };
+  $('#cfg-copiar').onclick = () => {
+    const linhas = [...document.querySelectorAll('[data-linha-t]')].filter(tr => tr.querySelector('[data-turma-ativa]').checked);
+    if (linhas.length < 2) return;
+    const [mod, ...resto] = linhas;
+    resto.forEach(tr => ['NM1', 'NM2', 'NM3'].forEach(nm => {
+      const de = mod.querySelector(`[data-nm="${nm}"]`), para = tr.querySelector(`[data-nm="${nm}"]`);
+      const v = de.querySelector('input[type=radio]:checked')?.value ?? '';
+      para.querySelectorAll('input[type=radio]').forEach(r => { r.checked = r.value === v; });
+      para.querySelector('.cfg-provas').classList.toggle('escondido', !['ITA', 'IME'].includes(v));
+      de.querySelectorAll('[data-k]').forEach(c => { para.querySelector(`[data-k="${c.dataset.k}"]`).checked = c.checked; });
+      para.querySelector('.cfg-qtd').value = de.querySelector('.cfg-qtd').value;
+    }));
+  };
+  const erro = (t) => { $('#msg-cfg').textContent = t; $('#msg-cfg').classList.remove('escondido'); $('#cfg-salvar').disabled = false; };
+  $('#cfg-salvar').onclick = async () => {
+    const config = [...document.querySelectorAll('[data-linha-t]')].filter(tr => tr.querySelector('[data-turma-ativa]').checked)
+      .flatMap(tr => [...tr.querySelectorAll('.cfg-cel')].map(lerCelula).filter(Boolean));
+    if (novo && !$('#cfg-nome').value.trim()) return erro('Informe o nome do ciclo.');
+    if (!config.length) return erro('Escolha o tipo de pelo menos uma NM.');
+    const vazia = config.find(c => ['ITA', 'IME'].includes(c.tipo) && !(c.provao || c.mat2 || c.fis2 || c.qui2 || c.ling2));
+    if (vazia) return erro(`${nomeTurma(vazia.turma_id)} · ${vazia.nm}: marque pelo menos uma prova (1ª fase ou 2ª fase).`);
+    $('#cfg-salvar').disabled = true; $('#cfg-salvar').textContent = 'Salvando…';
+    try {
+      let c = ciclo;
+      if (novo) {
+        const { data, error } = await db.from('ciclos').insert({ nome: $('#cfg-nome').value.trim(), ano_letivo: ANO_LETIVO }).select().single();
+        if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Já existe um ciclo com esse nome.' : error.message);
+        c = data;
+      }
+      await aplicarConfiguracao(c, config);
+      fecharFicha(); estado.desemp = null;
+      irPara('ciclo', c.id);
+    } catch (e) { $('#cfg-salvar').textContent = novo ? 'Criar ciclo' : 'Salvar'; erro(e.message); }
+  };
+}
+// grava a configuração e acerta as planilhas: cria as que faltam, acrescenta partes; só tira o que não tem nota
+async function aplicarConfiguracao(ciclo, config) {
+  const { data: plan, error: e0 } = await db.from('planilhas').select('*').eq('ciclo_id', ciclo.id);
+  if (e0) throw e0;
+  const { data: cols } = plan.length ? await db.from('questoes').select('id, planilha_id, parte, professor, numero, substitui_id').in('planilha_id', plan.map(p => p.id)) : { data: [] };
+  const { data: comNota } = cols.length ? await db.from('notas_questao').select('questao_id').in('questao_id', cols.map(q => q.id)) : { data: [] };
+  const { data: comSeg } = plan.length ? await db.from('segunda_chamada').select('planilha_id').in('planilha_id', plan.map(p => p.id)) : { data: [] };
+  const qComNota = new Set((comNota || []).map(x => x.questao_id));
+  const temNota = (p, parte) => cols.some(q => q.planilha_id === p.id && (!parte || q.parte === parte) && qComNota.has(q.id))
+    || ((!parte || parte === 'fase2') && (comSeg || []).some(x => x.planilha_id === p.id));
+  // o que deveria existir
+  const quer = [];
+  config.forEach(c => MATERIAS.forEach(materia => {
+    const partes = partesDaMateria(c, materia);
+    if (partes.length) quer.push({ nm: c.nm, materia, turma_id: c.turma_id, tipo: c.tipo, partes, qtd: c.provao_qtd || 1 });
+  }));
+  const chave = (x) => `${x.nm}|${x.materia}|${x.turma_id}`;
+  const problemas = [], apagar = [], criar = [], acrescentar = [];
+  for (const p of plan) {
+    const q = quer.find(x => chave(x) === chave(p));
+    const rot = `${p.materia} · ${p.nm} · ${nomeTurma(p.turma_id)}`;
+    if (!q || q.tipo !== p.tipo) { if (temNota(p)) problemas.push(`${rot} já tem notas e não pode ${q ? 'mudar de tipo' : 'sair do ciclo'}.`); else apagar.push(p.id); if (q && !temNota(p)) criar.push(q); continue; }
+    const saem = p.partes.filter(x => !q.partes.includes(x));
+    const qtdAntes = cols.filter(x => x.planilha_id === p.id && x.parte === 'provao' && !x.substitui_id).length;
+    const menosProvoes = q.partes.includes('provao') && qtdAntes > q.qtd;
+    if (saem.some(x => temNota(p, x)) || (menosProvoes && temNota(p, 'provao'))) { problemas.push(`${rot}: não dá para tirar provas que já têm notas.`); continue; }
+    if (saem.length || menosProvoes || q.partes.some(x => !p.partes.includes(x)) || qtdAntes < q.qtd) acrescentar.push({ p, q, saem, qtdAntes });
+  }
+  quer.filter(q => !plan.some(p => chave(p) === chave(q))).forEach(q => criar.push(q));
+  if (problemas.length) throw new Error(problemas.join(' '));
+  // configuração
+  await db.from('ciclo_nms').delete().eq('ciclo_id', ciclo.id);
+  const { error: e1 } = await db.from('ciclo_nms').insert(config.map(c => ({ ciclo_id: ciclo.id, ...c })));
+  if (e1) throw e1;
+  if (apagar.length) { const { error } = await db.from('planilhas').delete().in('id', apagar); if (error) throw error; }
+  // planilhas novas (todas de uma vez), depois as colunas de PDF (originais e, em seguida, as de 2ª chamada)
+  if (criar.length) {
+    const { data: novas, error: e2 } = await db.from('planilhas').insert(criar.map(q => ({ ciclo_id: ciclo.id, nm: q.nm, materia: q.materia, turma_id: q.turma_id,
+      tipo: q.tipo, partes: q.partes, aberta: precisaProfessor(q.partes) }))).select();
+    if (e2) throw e2;
+    await criarColunasPdf(novas.map(p => ({ p, colunas: colunasPdfDe(p.partes, criar.find(q => chave(q) === chave(p)).qtd), inicio: 1 })));
+  }
+  // planilhas que ganham ou perdem partes (sem notas nas que saem)
+  for (const { p, q, saem, qtdAntes } of acrescentar) {
+    const minhas = cols.filter(x => x.planilha_id === p.id);
+    const tirar = minhas.filter(x => saem.includes(x.parte));
+    if (q.partes.includes('provao') && qtdAntes !== q.qtd) {
+      if (!temNota(p, 'provao')) tirar.push(...minhas.filter(x => x.parte === 'provao'));
+      else if (qtdAntes === 1) {   // passa de 1 para 2 ou 3 provões: o que já existe vira o "Provão 1"
+        for (const x of minhas.filter(y => y.parte === 'provao')) {
+          const novoNome = x.professor.replace('Provão (PDF)', 'Provão 1 (PDF)');
+          const { error } = await db.from('questoes').update({ professor: novoNome }).eq('id', x.id); if (error) throw error;
+          x.professor = novoNome;
+        }
+      }
+    }
+    if (tirar.length) { const { error } = await db.from('questoes').delete().in('id', tirar.map(x => x.id)); if (error) throw error; }
+    const ficam = minhas.filter(x => !tirar.includes(x));
+    const faltam = colunasPdfDe(q.partes, q.qtd).filter(c => !ficam.some(x => x.professor === c.nome));
+    const { error } = await db.from('planilhas').update({ partes: q.partes, aberta: precisaProfessor(q.partes) ? p.aberta : false }).eq('id', p.id);
+    if (error) throw error;
+    if (faltam.length) await criarColunasPdf([{ p, colunas: faltam, inicio: Math.max(0, ...ficam.map(x => x.numero)) + 1, existentes: ficam }]);
+  }
+}
+async function criarColunasPdf(lista) {
+  const bases = [], subs = [];
+  lista.forEach(({ p, colunas, inicio }) => {
+    let n = inicio;
+    colunas.filter(c => !c.sub).forEach(c => bases.push({ planilha_id: p.id, numero: n++, professor: c.nome, parte: c.parte }));
+    colunas.filter(c => c.sub).forEach(c => subs.push({ planilha_id: p.id, numero: n++, professor: c.nome, parte: c.parte, _sub: c.sub }));
+  });
+  let criadas = [];
+  if (bases.length) { const { data, error } = await db.from('questoes').insert(bases).select('id, planilha_id, professor'); if (error) throw error; criadas = data; }
+  const existentes = lista.flatMap(x => x.existentes || []);
+  if (subs.length) {
+    const { error } = await db.from('questoes').insert(subs.map(({ _sub, ...s }) => ({ ...s,
+      substitui_id: ([...criadas, ...existentes].find(q => q.planilha_id === s.planilha_id && q.professor === _sub) || {}).id ?? null })));
+    if (error) throw error;
+  }
+}
+
+// ---------- Um ciclo: NM × matéria × turma ----------
 async function paginaCiclo(cicloId) {
   $('#conteudo').innerHTML = '<div class="carregando">Carregando ciclo…</div>';
-  const [{ data: ciclo, error: e1 }, { data: planilhas, error: e2 }, { data: linhas, error: e3 }] = await Promise.all([
+  const [{ data: ciclo, error: e1 }, { data: planilhas, error: e2 }, { data: linhas, error: e3 }, { data: cfg }] = await Promise.all([
     db.from('ciclos').select('*').eq('id', cicloId).single(),
     db.from('planilhas').select('*').eq('ciclo_id', cicloId),
     db.from('notas_planilha').select('planilha_id, nota_real').eq('ciclo_id', cicloId),
+    db.from('ciclo_nms').select('*').eq('ciclo_id', cicloId),
   ]);
   if (e1 || e2 || e3) return erroNaTela(e1 || e2 || e3);
-  const { data: pends } = planilhas.length
-    ? await db.from('pendencias_notas').select('planilha_id').in('planilha_id', planilhas.map(p => p.id))
-    : { data: [] };
-  const resumo = (pid) => {
-    const l = linhas.filter(x => x.planilha_id === pid);
-    return `${l.filter(x => x.nota_real != null).length} de ${l.length} com nota`;
-  };
-  const selo = (pid) => {
-    const np = (pends || []).filter(x => x.planilha_id === pid).length;
-    return np ? ` <span class="status vermelho">${np} ${np === 1 ? 'pendência' : 'pendências'}</span>` : '';
-  };
+  const ids = planilhas.map(p => p.id);
+  const [{ data: pends }, { data: cols }] = ids.length ? await Promise.all([
+    db.from('pendencias_notas').select('planilha_id').in('planilha_id', ids),
+    db.from('questoes').select('planilha_id, parte').in('planilha_id', ids)]) : [{ data: [] }, { data: [] }];
+  const ed = permite('notas', 'editar');
   const celula = (nm, materia, turmaId) => {
-    const doc = eDocumento(nm, materia);
     const p = planilhas.find(x => x.nm === nm && x.materia === materia && x.turma_id === turmaId);
-    if (p) return `<td><button class="botao leve pequeno" data-planilha="${p.id}">${resumo(p.id)}</button>
-      ${doc ? '<span class="status fechada">PDF</span>' : `${eMisto(nm, materia) ? '<span class="status fechada">PDF + redação</span> ' : ''}<span class="status ${p.aberta ? 'aberta' : 'fechada'}">${p.aberta ? 'aberta' : 'fechada'}</span>`}${selo(p.id)}</td>`;
-    if (!permite('notas', 'editar')) return '<td class="pendente">não criada</td>';
-    return doc
-      ? `<td><button class="botao leve pequeno" data-importar="${nm}|${materia}|${turmaId}">Importar PDF</button></td>`
-      : `<td><button class="botao pequeno" data-criar="${nm}|${materia}|${turmaId}">+ Criar planilha</button></td>`;
+    if (!p) return '<td class="ci-vazio">—</td>';
+    const l = (linhas || []).filter(x => x.planilha_id === p.id), com = l.filter(x => x.nota_real != null).length;
+    const np = (pends || []).filter(x => x.planilha_id === p.id).length;
+    const semProf = ['fase2', 'redacao'].filter(x => p.partes.includes(x) && !(cols || []).some(q => q.planilha_id === p.id && q.parte === x));
+    return `<td><button class="ci-cel ${com && com === l.length ? 'ok' : ''}" data-planilha="${p.id}">
+      <strong>${com}/${l.length}</strong><small>${p.partes.map(x => x === 'provao' ? 'Provão' : x === 'fase2' ? '2ª fase' : x === 'ling_pdf' ? 'PDF' : x === 'redacao' ? 'Redação' : x === 'ingles_pdf' ? 'PDF' : 'Qualit.').join(' + ')}</small>
+      ${semProf.length ? '<span class="ci-alerta">escolher professores</span>' : ''}${np ? `<span class="ci-pend">${np} pend.</span>` : ''}</button></td>`;
   };
+  const turmasNm = (nm) => turmasDasNotas().filter(t => (cfg || []).some(c => c.turma_id === t.id && c.nm === nm));
   $('#conteudo').innerHTML = `
-    <div class="barra"><button class="botao leve" id="voltar">← Ciclos</button><h1>${esc(ciclo.nome)}</h1><div class="espaco"></div>
+    <div class="barra"><button class="botao leve" id="voltar">← Ciclos</button><h1 style="margin:0">${esc(ciclo.nome)}</h1><div class="espaco"></div>
+      ${ed ? '<button class="botao leve" id="configurar">Configurar NMs</button>' : ''}
       ${estado.papel === 'admin' ? '<button class="botao leve" id="apagar-ciclo">Apagar ciclo…</button>' : ''}</div>
-    ${['NM1', 'NM2', 'NM3'].map(nm => `
-      <h2>${NMS[nm]} <span class="etiqueta">${MULT[nm] === 1 ? 'mantém a nota' : '× ' + fmt(MULT[nm])}</span></h2>
-      <div class="rolavel"><table>
-        <thead><tr><th>Matéria</th>${TURMAS_NOTAS.map(t => `<th>${esc(nomeTurma(t))}</th>`).join('')}</tr></thead>
-        <tbody>${MATERIAS.map(m => `<tr><td><strong>${m}</strong></td>${TURMAS_NOTAS.map(t => celula(nm, m, t)).join('')}</tr>`).join('')}</tbody>
-      </table></div>`).join('')}`;
+    ${(cfg || []).length ? '' : '<div class="aviso">Este ciclo ainda não tem NMs configuradas. Clique em "Configurar NMs".</div>'}
+    ${['NM1', 'NM2', 'NM3'].map(nm => { const ts = turmasNm(nm); if (!ts.length) return '';
+      return `<h2 class="ci-titulo">${nm}</h2>
+      <div class="rolavel"><table class="ci-tabela">
+        <thead><tr><th>Matéria</th>${ts.map(t => { const c = cfg.find(x => x.turma_id === t.id && x.nm === nm);
+          return `<th>${esc(nomeCurtoTurma(t))}<br><span class="ci-tipo t-${c.tipo.toLowerCase()}">${TIPOS_NM[c.tipo]}${multDe(c.tipo) > 1 ? ' · ×1,5' : ''}</span></th>`; }).join('')}</tr></thead>
+        <tbody>${MATERIAS.filter(m => ts.some(t => planilhas.some(p => p.nm === nm && p.materia === m && p.turma_id === t.id)))
+          .map(m => `<tr><td><strong>${m}</strong></td>${ts.map(t => celula(nm, m, t.id)).join('')}</tr>`).join('')}</tbody>
+      </table></div>`; }).join('')}`;
   $('#voltar').onclick = () => irPara('notas');
-  if ($('#apagar-ciclo')) $('#apagar-ciclo').onclick = () => apagarCiclo(ciclo, planilhas.length, linhas.filter(x => x.nota_real != null).length);
+  if ($('#configurar')) $('#configurar').onclick = () => configurarCiclo(ciclo);
+  if ($('#apagar-ciclo')) $('#apagar-ciclo').onclick = () => apagarCiclo(ciclo, planilhas.length, (linhas || []).filter(x => x.nota_real != null).length);
   document.querySelectorAll('[data-planilha]').forEach(b => b.onclick = () => irPara('planilha', Number(b.dataset.planilha)));
-  document.querySelectorAll('[data-importar]').forEach(b => b.onclick = () => {
-    const [nm, materia, turma] = b.dataset.importar.split('|');
-    importarPdf(ciclo, nm, materia, Number(turma));
-  });
-  document.querySelectorAll('[data-criar]').forEach(b => b.onclick = () => {
-    const [nm, materia, turma] = b.dataset.criar.split('|');
-    criarPlanilha(ciclo, nm, materia, Number(turma), planilhas);
-  });
 }
 
 // ---------- Apagar um ciclo inteiro (só administrador) ----------
@@ -2542,71 +2799,69 @@ function apagarCiclo(ciclo, nPlanilhas, nNotas) {
   };
 }
 
-// ---------- Criar planilha: escolher os professores ----------
-async function criarPlanilha(ciclo, nm, materia, turmaId, planilhasDoCiclo) {
+
+// ---------- Escolher os professores da 2ª fase (uma coluna por professor) ou da Redação ----------
+async function escolherProfessores(p, ciclo, questoes) {
   $('#fundo-ficha').classList.remove('escondido');
+  $('#ficha').classList.remove('largo');
   $('#ficha').innerHTML = '<div class="carregando">Carregando professores…</div>';
   const { data: profs } = await db.from('professores').select('*').eq('ativo', true).order('nome');
-  // Sugestão: os mesmos professores da outra NM desta matéria/turma; senão, os cadastrados para a matéria e turma
-  let sugestao = [];
-  const irma = planilhasDoCiclo.find(p => p.materia === materia && p.turma_id === turmaId);
-  if (irma) {
-    const { data: q } = await db.from('questoes').select('professor, professor_email').eq('planilha_id', irma.id).order('numero');
-    sugestao = (q || []).map(x => ({ nome: x.professor, email: x.professor_email || '' }));
-  } else {
-    const cod = codigoTurma(nomeTurma(turmaId));
-    sugestao = (profs || []).filter(p => semAcento(p.materia || '') === semAcento(materia) && (!p.turmas || codigoTurma(p.turmas).includes(cod)))
-      .map(p => ({ nome: p.nome, email: p.email || '' }));
-  }
-  sugestao = sugestao.filter(x => !/ \(PDF\)$/.test(x.nome));
-  const misto = eMisto(nm, materia);
-  if (misto) sugestao = sugestao.slice(0, 1);
+  const redacao = p.partes.includes('redacao');
+  const parte = redacao ? 'redacao' : 'fase2';
+  const ja = questoes.filter(q => q.parte === parte);
+  // sugestão: professores cadastrados para a matéria (Redação: matéria Redação ou Linguagens) e a turma
+  const cod = codigoTurma(nomeTurma(p.turma_id));
+  const daMateria = (x) => redacao ? /REDACAO|LINGUAGENS/.test(semAcento(x.materia || '')) : semAcento(x.materia || '') === semAcento(p.materia);
+  let sugestao = ja.length ? ja.map(x => ({ nome: x.professor, email: x.professor_email || '' }))
+    : (profs || []).filter(x => daMateria(x) && (!x.turmas || codigoTurma(x.turmas).includes(cod))).map(x => ({ nome: x.nome, email: x.email || '' }));
+  if (redacao) sugestao = sugestao.slice(0, 1);
   if (!sugestao.length) sugestao = [{ nome: '', email: '' }];
-
-  const linha = (p) => `<div class="linha-prof">
-      <input type="text" class="prof-nome" list="lista-profs" placeholder="Nome do professor" value="${esc(p.nome)}">
-      <input type="email" class="prof-email" placeholder="E-mail (para o aviso)" value="${esc(p.email)}">
-      <button type="button" class="botao leve pequeno remover" title="Remover">×</button></div>`;
+  const linha = (x) => `<div class="linha-prof">
+      <input type="text" class="prof-nome" list="lista-profs" placeholder="Nome do professor" value="${esc(x.nome)}">
+      <input type="email" class="prof-email" placeholder="E-mail (para o aviso)" value="${esc(x.email)}">
+      ${redacao ? '' : '<button type="button" class="botao leve pequeno remover" title="Remover">×</button>'}</div>`;
   $('#ficha').innerHTML = `
-    <div class="modal-topo"><div><h2>Nova planilha</h2>
-      <span class="etiqueta">${esc(materia)} · ${nm} · ${esc(nomeTurma(turmaId))} · ${esc(ciclo.nome)}</span></div>
+    <div class="modal-topo"><div><h2>${redacao ? 'Professor da Redação' : 'Professores da 2ª fase'}</h2>
+      <span class="etiqueta">${esc(p.materia)} · ${p.nm} · ${esc(nomeTurma(p.turma_id))} · ${esc(ciclo.nome)}</span></div>
       <button class="fechar" aria-label="Fechar">×</button></div>
     <div class="secao">
-      <h3>${misto ? 'Professor da Redação' : 'Professores (uma coluna/questão para cada um, na ordem)'}</h3>
-      ${misto ? '<p class="subtitulo" style="margin-top:0">A planilha terá duas colunas: a nota do PDF da prova (você importa depois, dentro da planilha) e a Redação, lançada por este professor no link. Nota real = média das duas.</p>' : ''}
-      <datalist id="lista-profs">${(profs || []).map(p => `<option value="${esc(p.nome)}">`).join('')}</datalist>
+      <p class="subtitulo" style="margin-top:0">${redacao ? 'Ele lança a nota de Redação pelo link. A nota de Linguagens é a média da prova (PDF) com a Redação.'
+        : 'Cada professor vira uma coluna (questão) no link. A nota da 2ª fase é a soma das questões.'}</p>
+      <datalist id="lista-profs">${(profs || []).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
       <div id="linhas-prof">${sugestao.map(linha).join('')}</div>
-      ${misto ? '' : '<button type="button" class="botao leve pequeno" id="mais-prof">+ Adicionar professor</button>'}
+      ${redacao ? '' : '<button type="button" class="botao leve pequeno" id="mais-prof">+ Adicionar professor</button>'}
     </div>
-    <div class="secao"><button class="botao" id="gerar">Gerar planilha</button>
-      <div id="msg-criar" class="aviso erro escondido"></div></div>`;
+    <div class="secao"><button class="botao" id="gerar">Salvar professores</button><div id="msg-criar" class="aviso erro escondido"></div></div>`;
   $('#ficha .fechar').onclick = fecharFicha;
-  const ligarLinhas = () => {
+  const ligar = () => {
     document.querySelectorAll('.linha-prof .remover').forEach(b => b.onclick = () => b.parentElement.remove());
     document.querySelectorAll('.prof-nome').forEach(i => i.onchange = () => {
-      const p = (profs || []).find(x => x.nome === i.value);
-      const em = i.parentElement.querySelector('.prof-email');
-      if (p && !em.value) em.value = p.email || '';
+      const x = (profs || []).find(y => y.nome === i.value), em = i.parentElement.querySelector('.prof-email');
+      if (x && !em.value) em.value = x.email || '';
     });
   };
-  ligarLinhas();
-  if ($('#mais-prof')) $('#mais-prof').onclick = () => { $('#linhas-prof').insertAdjacentHTML('beforeend', linha({ nome: '', email: '' })); ligarLinhas(); };
+  ligar();
+  if ($('#mais-prof')) $('#mais-prof').onclick = () => { $('#linhas-prof').insertAdjacentHTML('beforeend', linha({ nome: '', email: '' })); ligar(); };
   $('#gerar').onclick = async () => {
-    const lista = [...document.querySelectorAll('.linha-prof')].map(l => ({
-      nome: l.querySelector('.prof-nome').value.trim(), email: l.querySelector('.prof-email').value.trim().toLowerCase() || null,
-    })).filter(x => x.nome);
-    const msg = $('#msg-criar');
-    if (!lista.length) { msg.textContent = 'Adicione pelo menos um professor.'; msg.classList.remove('escondido'); return; }
+    const lista = [...document.querySelectorAll('.linha-prof')].map(l => ({ nome: l.querySelector('.prof-nome').value.trim(),
+      email: l.querySelector('.prof-email').value.trim().toLowerCase() || null })).filter(x => x.nome && !/\(PDF\)$/i.test(x.nome));
+    const msg = (t) => { $('#msg-criar').textContent = t; $('#msg-criar').classList.remove('escondido'); $('#gerar').disabled = false; };
+    if (!lista.length) return msg('Informe pelo menos um professor.');
     $('#gerar').disabled = true;
-    const { data: p, error } = await db.from('planilhas').insert({ ciclo_id: ciclo.id, nm, materia, turma_id: turmaId }).select().single();
-    if (error) { msg.textContent = error.message; msg.classList.remove('escondido'); $('#gerar').disabled = false; return; }
-    const colunas = misto
-      ? [{ planilha_id: p.id, numero: 1, professor: 'Documento (PDF)' }, { planilha_id: p.id, numero: 2, professor: lista[0].nome, professor_email: lista[0].email }]
-      : lista.map((x, i) => ({ planilha_id: p.id, numero: i + 1, professor: x.nome, professor_email: x.email }));
-    const { error: e2 } = await db.from('questoes').insert(colunas);
-    if (e2) { msg.textContent = e2.message; msg.classList.remove('escondido'); $('#gerar').disabled = false; return; }
-    fecharFicha();
-    irPara('planilha', p.id);
+    // atualiza os que já existem (mesma posição), cria os novos e tira os removidos (só se não tiverem nota)
+    const { data: comNota } = ja.length ? await db.from('notas_questao').select('questao_id').in('questao_id', ja.map(q => q.id)) : { data: [] };
+    const sobra = ja.slice(lista.length);
+    if (sobra.some(q => (comNota || []).some(n => n.questao_id === q.id))) return msg('Um professor removido já tem notas lançadas: não dá para tirá-lo.');
+    let n = Math.max(0, ...questoes.map(q => q.numero)) + 1;
+    for (let i = 0; i < lista.length; i++) {
+      const x = lista[i];
+      const { error } = ja[i] ? await db.from('questoes').update({ professor: x.nome, professor_email: x.email }).eq('id', ja[i].id)
+        : await db.from('questoes').insert({ planilha_id: p.id, numero: n++, professor: x.nome, professor_email: x.email, parte });
+      if (error) return msg(error.message);
+    }
+    if (sobra.length) { const { error } = await db.from('questoes').delete().in('id', sobra.map(q => q.id)); if (error) return msg(error.message); }
+    if (!p.aberta) await db.from('planilhas').update({ aberta: true }).eq('id', p.id);
+    fecharFicha(); paginaPlanilha(p.id);
   };
 }
 
@@ -2615,17 +2870,21 @@ async function paginaPlanilha(planilhaId) {
   $('#conteudo').innerHTML = '<div class="carregando">Carregando planilha…</div>';
   const { data: p, error } = await db.from('planilhas').select('*').eq('id', planilhaId).single();
   if (error) return erroNaTela(error);
-  const [{ data: ciclo }, { data: questoesBrutas }, { data: segundas }, { data: pendencias }, { data: semMult }] = await Promise.all([
+  const [{ data: ciclo }, { data: questoesBrutas }, { data: segundas }, { data: pendencias }, { data: semMult }, { data: irmas }] = await Promise.all([
     db.from('ciclos').select('*').eq('id', p.ciclo_id).single(),
     db.from('questoes').select('*').eq('planilha_id', p.id).order('numero'),
     db.from('segunda_chamada').select('*').eq('planilha_id', p.id),
     db.from('pendencias_notas').select('*').eq('planilha_id', p.id).order('id'),
     db.from('sem_multiplicador').select('aluno_id').eq('planilha_id', p.id),
+    p.tipo === 'QUALITATIVA' ? db.from('planilhas').select('id, nm, tipo').eq('ciclo_id', p.ciclo_id).eq('turma_id', p.turma_id).eq('materia', p.materia).in('tipo', ['ITA', 'IME']) : Promise.resolve({ data: [] }),
   ]);
-  const questoes = ordenarColunas(questoesBrutas || [], p.nm);
-  const { data: notas } = questoes.length
-    ? await db.from('notas_questao').select('aluno_id, questao_id, nota').in('questao_id', questoes.map(q => q.id))
-    : { data: [] };
+  // ordem: partes na ordem da configuração; dentro de cada parte, cada prova seguida da sua 2ª chamada
+  const qs = questoesBrutas || [];
+  const questoes = p.partes.flatMap(parte => { const b = qs.filter(q => q.parte === parte && !q.substitui_id); return b.flatMap(x => [x, ...qs.filter(y => y.substitui_id === x.id)]); });
+  const refsPl = (irmas || []).sort((a, b) => a.nm.localeCompare(b.nm));
+  const { data: refNotas } = refsPl.length ? await db.from('notas_planilha').select('planilha_id, aluno_id, nota_real').in('planilha_id', refsPl.map(x => x.id)) : { data: [] };
+  const refDe = (aluno) => refsPl.map(r => (refNotas || []).find(n => n.planilha_id === r.id && n.aluno_id === aluno)?.nota_real ?? null).map(v => v == null ? null : Number(v));
+  const { data: notas } = questoes.length ? await db.from('notas_questao').select('aluno_id, questao_id, nota').in('questao_id', questoes.map(q => q.id)) : { data: [] };
   const valor = new Map((notas || []).map(n => [`${n.aluno_id}-${n.questao_id}`, Number(n.nota)]));
   const seg = new Map((segundas || []).map(s => [s.aluno_id, Number(s.nota)]));
   const semM = new Set((semMult || []).map(x => x.aluno_id));
@@ -2633,121 +2892,100 @@ async function paginaPlanilha(planilhaId) {
   const alunos = estado.matriculas.filter(m => m.turma_id === p.turma_id && m.situacao === 'ativo')
     .sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999)).map(m => estado.alunos.get(m.aluno_id)).filter(Boolean);
   const editar = permite('notas', 'editar');
-  const temMult = MULT[p.nm] !== 1;
-  // sem multiplicador (NM2) só existe a visão das notas dos professores
+  const mult = multDe(p.tipo), temMult = mult !== 1;
   const vista = temMult ? (estado.vistaPlanilha || 'prof') : 'prof';
-  const cx = (v, attrs) => editar
-    ? `<input class="nota" inputmode="decimal" ${attrs} value="${v == null ? '' : String(v).replace('.', ',')}">`
-    : (v == null ? '—' : fmt(v));
-  const doc = eDocumento(p.nm, p.materia);
-  const misto = eMisto(p.nm, p.materia);
-  const emails = questoes.map(q => q.professor_email).filter(Boolean);
-  const titulo = `${p.materia} · ${p.nm} · ${nomeTurma(p.turma_id)} · ${ciclo.nome}`;
-  const mensagem = `Olá! A planilha de notas de ${titulo} está aberta.\nLance as notas ${misto ? 'de Redação' : 'da sua questão'} neste link (salva automaticamente):\n${linkPublico(p.token)}`;
-  // valor de cada coluna original; se houver 2ª chamada daquela prova, ela substitui
-  const valoresDe = (a) => questoes.filter(q => !q.substitui_id).map(b => {
-    const sub = questoes.find(x => x.substitui_id === b.id);
-    return (sub ? valor.get(`${a}-${sub.id}`) : null) ?? valor.get(`${a}-${b.id}`) ?? null;
+  const temFase2 = p.partes.includes('fase2');
+  const qtdProvao = questoes.filter(q => q.parte === 'provao' && !q.substitui_id).length;
+  const linhaDe = (a) => calcularPlanilha(p, questoes, (qid) => valor.get(`${a}-${qid}`), temFase2 ? seg.get(a) ?? null : null, refDe(a), !semM.has(a));
+  const cx = (v, attrs) => editar ? `<input class="nota" inputmode="decimal" ${attrs} value="${v == null ? '' : String(v).replace('.', ',')}">` : (v == null ? '—' : fmt(v));
+  const profCols = questoes.filter(q => !colunaPdf(q));
+  const pdfCols = questoes.filter(colunaPdf);
+  const faltaProf = ['fase2', 'redacao'].filter(x => p.partes.includes(x) && !profCols.some(q => q.parte === x));
+  const emails = profCols.map(q => q.professor_email).filter(Boolean);
+  const titulo = `${p.materia} · ${p.nm} ${TIPOS_NM[p.tipo] || ''} · ${nomeTurma(p.turma_id)} · ${ciclo.nome}`;
+  const mensagem = `Olá! A planilha de notas de ${titulo} está aberta.\nLance as notas ${p.partes.includes('redacao') ? 'de Redação' : 'da sua questão'} neste link (salva automaticamente):\n${linkPublico(p.token)}`;
+  // grupos de colunas para o cabeçalho
+  const grupos = [];
+  if (refsPl.length) grupos.push({ nome: 'Notas puxadas', cols: refsPl.map(r => ({ ref: r })) });
+  p.partes.forEach(parte => {
+    const cs = questoes.filter(q => q.parte === parte).map(q => ({ q }));
+    if (parte === 'provao' && qtdProvao > 1) cs.push({ extra: 'provao', nome: 'Média' });
+    if (parte === 'fase2') { cs.push({ extra: 'soma', nome: 'Soma' }); cs.push({ extra: 'seg', nome: '2ª chamada' }); }
+    grupos.push({ nome: NOME_PARTE[parte], cols: cs, parte });
   });
-  const temSegunda = p.nm !== 'NM2' && p.materia !== 'Inglês';   // na NM2 e no Inglês a 2ª chamada é por prova (colunas próprias)
-  const linhaDe = (a) => calcularLinha(valoresDe(a), temSegunda ? seg.get(a) ?? null : null, p.nm, !semM.has(a), p.materia);
-
-  // Pendências ligadas a um aluno da turma (aparecem na linha dele) e as soltas (nome do documento que não está na turma)
+  const rotCol = (c) => c.ref ? `${TIPOS_NM[c.ref.tipo]}<br><small>${c.ref.nm}</small>` : c.extra ? c.nome
+    : colunaPdf(c.q) ? `${esc(nomeColuna(c.q).replace('2ª chamada ', '2ª ch. '))}<br><small>PDF</small>`
+    : `${c.q.parte === 'redacao' ? 'Redação' : 'Q' + (profCols.filter(x => x.parte === 'fase2').indexOf(c.q) + 1)}<br><small>${esc(c.q.professor)}</small>`;
+  const celCol = (c, a, l) => c.ref ? `<td class="num col-prof ref">${fmt(refDe(a.id)[refsPl.indexOf(c.ref)])}</td>`
+    : c.extra === 'provao' ? `<td class="num col-prof sub" data-media-provao>${fmt(l.partes.provao == null ? null : r2(l.partes.provao))}</td>`
+    : c.extra === 'soma' ? `<td class="num col-prof sub ${l.soma > 10 ? 'acima' : ''}" data-soma>${fmt(l.soma)}</td>`
+    : c.extra === 'seg' ? `<td class="num col-prof">${cx(seg.get(a.id), `data-aluno="${a.id}" data-segunda="1"`)}</td>`
+    : `<td class="num col-prof ${c.q.substitui_id ? 'col-2ch' : ''}">${cx(valor.get(`${a.id}-${c.q.id}`), `data-aluno="${a.id}" data-questao="${c.q.id}"`)}</td>`;
   const pendDoAluno = (id) => pend.filter(x => x.aluno_id === id);
   const soltas = pend.filter(x => !x.aluno_id || !alunos.some(a => a.id === x.aluno_id));
   const acoes = (x) => !editar ? '' : (x.aluno_id && x.nota != null && x.tipo !== 'fora_do_documento'
     ? `<button class="botao pequeno" data-usar="${x.id}">${x.tipo === 'nome_diferente' ? 'É o mesmo aluno: lançar' : 'Lançar esta nota:'} ${fmt(x.nota)}</button>` : '')
     + `<button class="botao leve pequeno" data-descartar="${x.id}">${x.tipo === 'fora_do_documento' ? 'Dispensar aviso' : 'Descartar'}</button>`;
   const motivos = (id) => pendDoAluno(id).map(x => `<span class="motivo">⚠ ${esc(x.motivo)}${acoes(x) ? '<br>' + acoes(x) : ''}</span>`).join('');
-  const opcoesAlunos = `<option value="">Escolha o aluno da turma…</option>` + [...alunos].sort((a, b) => a.nome.localeCompare(b.nome))
-    .map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+  const opcoesAlunos = `<option value="">Escolha o aluno da turma…</option>` + [...alunos].sort((a, b) => a.nome.localeCompare(b.nome)).map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join('');
 
   $('#conteudo').innerHTML = `
     <div class="barra"><button class="botao leve" id="voltar">← ${esc(ciclo.nome)}</button>
-      <div><h1>${esc(p.materia)} · ${p.nm} · ${esc(nomeTurma(p.turma_id))}</h1></div>
-      ${doc ? '<span class="status fechada">notas vindas de PDF</span>' : `<span class="status ${p.aberta ? 'aberta' : 'fechada'}">${p.aberta ? 'aberta para os professores' : 'fechada'}</span>`}
+      <h1 style="margin:0">${esc(p.materia)} · ${p.nm} · ${esc(nomeTurma(p.turma_id))}</h1>
+      <span class="ci-tipo t-${(p.tipo || '').toLowerCase()}">${TIPOS_NM[p.tipo] || ''}${temMult ? ' · ×1,5' : ''}</span>
       ${pend.length ? `<span class="status vermelho">${pend.length} ${pend.length === 1 ? 'pendência' : 'pendências'}</span>` : ''}
-      <button class="botao" id="imprimir-relatorio" style="margin-left:auto">Imprimir relatório</button></div>
-    ${doc ? `<div class="caixa-link"><strong>Notas importadas de PDF.</strong>
-      ${editar ? questoes.map(q => `<button class="botao leve pequeno" data-reimportar="${q.numero}">Importar ${esc(nomeColuna(q))}</button>`).join('') : ''}
-      <span class="subtitulo" style="margin:0">${p.nm === 'NM2' || p.materia === 'Inglês' ? regraNm2(p.materia) + ' A 2ª chamada de uma prova substitui a nota daquela prova. ' : ''}Importar de novo atualiza as notas e refaz as pendências daquela prova.</span></div>` : `
-    <div class="caixa-link">
-      <strong>Link dos professores:</strong>
+      <button class="botao leve" id="imprimir-relatorio" style="margin-left:auto">Imprimir</button></div>
+    <p class="subtitulo pl-regra">${esc(regraDaPlanilha(p, qtdProvao))}${p.tipo === 'QUALITATIVA' && !refsPl.length ? ' (Ainda não há NM ITA ou IME desta matéria no ciclo: vale só a prova qualitativa.)' : ''}</p>
+    ${pdfCols.length && editar ? `<div class="pl-faixa"><strong>Importar PDF</strong>${pdfCols.map(q => `<button class="botao leve pequeno ${q.substitui_id ? 'pl-2ch' : ''}" data-reimportar="${q.id}">${esc(nomeColuna(q))}</button>`).join('')}</div>` : ''}
+    ${faltaProf.length ? `<div class="pl-faixa pl-falta"><strong>Faltam os professores ${faltaProf.includes('redacao') ? 'da Redação' : 'da 2ª fase'}.</strong>
+      ${editar ? '<button class="botao pequeno" id="escolher-prof">Escolher professores</button>' : ''}</div>` : ''}
+    ${profCols.length ? `<div class="pl-faixa"><strong>Link dos professores</strong>
       <input type="text" readonly value="${esc(linkPublico(p.token))}" id="link-publico">
       <button class="botao leve pequeno" id="copiar-link">Copiar link</button>
-      <button class="botao leve pequeno" id="copiar-msg">Copiar mensagem (WhatsApp)</button>
-      ${emails.length ? `<a class="botao leve pequeno" id="avisar" href="mailto:?bcc=${encodeURIComponent(emails.join(','))}&subject=${encodeURIComponent('Notas - ' + titulo)}&body=${encodeURIComponent(mensagem)}">Avisar por e-mail (${emails.length})</a>` : ''}
-      ${editar ? `<button class="botao leve pequeno" id="abrir-fechar">${p.aberta ? 'Fechar lançamento' : 'Reabrir lançamento'}</button>` : ''}
-    </div>
-    ${misto ? `<div class="caixa-link"><strong>Nota da prova (PDF):</strong>
-      ${editar ? questoes.filter(colunaPdf).map(q => `<button class="botao leve pequeno" data-reimportar="${q.numero}">Importar PDF da prova</button>`).join('') : ''}
-      <span class="subtitulo" style="margin:0">Nota real = (PDF + Redação) ÷ 2, quando as duas estiverem lançadas. Depois × ${fmt(MULT[p.nm])}, no máximo 10. O professor de Redação não vê nem altera a coluna do PDF.</span></div>` : ''}`}
+      <button class="botao leve pequeno" id="copiar-msg">Mensagem p/ WhatsApp</button>
+      ${emails.length ? `<a class="botao leve pequeno" href="mailto:?bcc=${encodeURIComponent(emails.join(','))}&subject=${encodeURIComponent('Notas - ' + titulo)}&body=${encodeURIComponent(mensagem)}">E-mail (${emails.length})</a>` : ''}
+      ${editar ? `<button class="botao leve pequeno" id="escolher-prof2">Professores</button><button class="botao leve pequeno" id="abrir-fechar">${p.aberta ? 'Fechar lançamento' : 'Reabrir lançamento'}</button>` : ''}
+      <span class="status ${p.aberta ? 'aberta' : 'fechada'}">${p.aberta ? 'aberto' : 'fechado'}</span></div>` : ''}
     ${soltas.length ? `<div class="caixa-erros"><h3>No documento, mas fora desta turma (${soltas.length}) — nota NÃO lançada</h3>
       ${soltas.map(x => `<div class="item"><strong>${esc(x.nome_documento || '')}</strong>${x.nota != null ? ` · nota ${fmt(x.nota)}` : ''}<br>${esc(x.motivo)}
         ${editar ? `<br><select data-destino="${x.id}">${opcoesAlunos}</select><button class="botao pequeno" data-lancar="${x.id}">Lançar para este aluno</button>${acoes(x)}` : ''}</div>`).join('')}</div>` : ''}
     <div class="aviso erro escondido alerta-notas"></div>
     ${temMult ? `<div class="abas abas-planilha">
-      <button data-vista="prof" class="${vista === 'prof' ? 'ativa' : ''}">Notas dos professores</button>
-      <button data-vista="mult" class="${vista === 'mult' ? 'ativa' : ''}">Com multiplicador (× ${fmt(MULT[p.nm])})</button></div>` : ''}
-    <div class="rolavel"><table id="tabela-notas" class="vista-${vista}">
-      <thead><tr><th>Nº</th><th>Aluno</th>
-        ${questoes.map(q => `<th class="num col-prof">${doc || colunaPdf(q) ? `${esc(misto ? 'Prova' : nomeColuna(q))}<br><small>PDF</small>` : `${misto ? 'Redação' : 'Q' + q.numero}<br><small>${esc(q.professor)}</small>`}</th>`).join('')}
-        ${doc || misto ? '' : '<th class="num col-prof">Soma</th>'}${temSegunda ? '<th class="num col-prof">2ª chamada</th>' : ''}<th class="num">Nota real</th>
-        ${temMult ? `<th class="mult col-mult">Usar × ${fmt(MULT[p.nm])}?</th>` : ''}<th class="num col-mult">Nota final<br><small>máx. 10</small></th></tr></thead>
-      <tbody>${alunos.map((a, i) => {
-        const c = linhaDe(a.id);
+      <button data-vista="prof" class="${vista === 'prof' ? 'ativa' : ''}">Notas lançadas</button>
+      <button data-vista="mult" class="${vista === 'mult' ? 'ativa' : ''}">Multiplicador (× 1,5)</button></div>` : ''}
+    <div class="rolavel"><table id="tabela-notas" class="vista-${vista} pl-tabela">
+      <thead><tr><th rowspan="2">Nº</th><th rowspan="2">Aluno</th>${grupos.map(g => `<th class="col-prof pl-grupo g-${g.parte || 'ref'}" colspan="${g.cols.length}">${esc(g.nome)}</th>`).join('')}
+        <th rowspan="2" class="num">Nota real</th>${temMult ? '<th rowspan="2" class="mult col-mult">Usar × 1,5?</th><th rowspan="2" class="num col-mult">Nota final<br><small>máx. 10</small></th>' : ''}</tr>
+        <tr>${grupos.flatMap(g => g.cols.map(c => `<th class="num col-prof">${rotCol(c)}</th>`)).join('')}</tr></thead>
+      <tbody>${alunos.map((a, i) => { const l = linhaDe(a.id);
         return `<tr data-linha="${a.id}" class="${pendDoAluno(a.id).length ? 'com-erro' : ''}"><td>${i + 1}</td><td>${esc(a.nome)}${motivos(a.id)}</td>
-          ${questoes.map(q => `<td class="num col-prof">${cx(valor.get(`${a.id}-${q.id}`), `data-aluno="${a.id}" data-questao="${q.id}"`)}</td>`).join('')}
-          <td class="num col-prof ${c.soma > 10 && !misto ? 'acima' : ''} ${doc || misto ? 'escondido' : ''}" data-soma>${fmt(c.soma)}</td>
-          ${temSegunda ? `<td class="num col-prof">${cx(seg.get(a.id), `data-aluno="${a.id}" data-segunda="1"`)}</td>` : ''}
-          <td class="num forte" data-real>${fmt(c.real)}</td>
-          ${temMult ? `<td class="mult col-mult"><input type="checkbox" data-mult="${a.id}" ${semM.has(a.id) ? '' : 'checked'} ${editar ? '' : 'disabled'} title="Marcado = aplica o multiplicador"></td>` : ''}
-          <td class="num forte col-mult" data-final>${fmt(c.final)}</td></tr>`;
-      }).join('')}</tbody></table></div>
-    ${editar ? `<p class="subtitulo" style="margin-top:14px">${doc ? 'Linhas em vermelho têm pendência: corrija e a marca some. Digitar a nota do aluno também resolve a pendência dele.'
-      : 'A coordenação também pode corrigir qualquer nota aqui. Soma em vermelho = passou de 10.'}
-      ${temMult ? ' Desmarque "Usar ×" para o aluno ficar com a nota real. A nota final nunca passa de 10.' : ''}
-      ${doc || misto ? '' : '<button class="botao leve pequeno" id="mais-questao">+ Adicionar professor/questão</button>'}</p>` : ''}`;
+          ${grupos.flatMap(g => g.cols.map(c => celCol(c, a, l))).join('')}
+          <td class="num forte" data-real>${fmt(l.real)}</td>
+          ${temMult ? `<td class="mult col-mult"><input type="checkbox" data-mult="${a.id}" ${semM.has(a.id) ? '' : 'checked'} ${editar ? '' : 'disabled'} title="Marcado = aplica × 1,5"></td>
+          <td class="num forte col-mult" data-final>${fmt(l.final)}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>
+    ${editar ? `<p class="subtitulo" style="margin-top:12px">A 2ª chamada de uma prova substitui a nota daquela prova. Linha em vermelho = pendência da importação; digitar a nota resolve.
+      ${temMult ? ' Desmarque "Usar × 1,5" para o aluno ficar com a nota real.' : ''}</p>` : ''}`;
 
   $('#voltar').onclick = () => irPara('ciclo', p.ciclo_id);
   document.querySelectorAll('.abas-planilha button').forEach(b => b.onclick = () => {
     estado.vistaPlanilha = b.dataset.vista;
-    $('#tabela-notas').className = 'vista-' + b.dataset.vista;
+    $('#tabela-notas').className = 'vista-' + b.dataset.vista + ' pl-tabela';
     document.querySelectorAll('.abas-planilha button').forEach(x => x.classList.toggle('ativa', x === b));
   });
-  $('#imprimir-relatorio').onclick = () => {
-    const dados = { p, ciclo, questoes, alunos, valor, seg, semM, doc, linhaDe, temSegunda, misto };
-    if (!temMult) return imprimirRelatorio(dados, false);
-    $('#fundo-ficha').classList.remove('escondido');
-    $('#ficha').innerHTML = `
-      <div class="modal-topo"><div><h2>Imprimir relatório</h2>
-        <span class="etiqueta">${esc(p.materia)} · ${p.nm} · ${esc(nomeTurma(p.turma_id))} · ${esc(ciclo.nome)}</span></div>
-        <button class="fechar" aria-label="Fechar">×</button></div>
-      <div class="secao escolha-impressao">
-        <button class="botao leve" data-imp="sem">Sem multiplicador<small>Notas de cada professor, soma, 2ª chamada e nota real</small></button>
-        <button class="botao" data-imp="com">Com multiplicador<small>Nota real, se o × ${fmt(MULT[p.nm])} foi aplicado e nota final (máx. 10)</small></button>
-      </div>`;
-    $('#ficha .fechar').onclick = fecharFicha;
-    document.querySelectorAll('[data-imp]').forEach(b => b.onclick = () => { fecharFicha(); imprimirRelatorio(dados, b.dataset.imp === 'com'); });
-  };
-  document.querySelectorAll('[data-reimportar]').forEach(b => b.onclick = () => importarPdf(ciclo, p.nm, p.materia, p.turma_id, p.id, Number(b.dataset.reimportar)));
+  const valorCelula = (c, a, l) => c.ref ? refDe(a)[refsPl.indexOf(c.ref)] : c.extra === 'provao' ? (l.partes.provao == null ? null : r2(l.partes.provao))
+    : c.extra === 'soma' ? l.soma : c.extra === 'seg' ? seg.get(a) ?? null : valor.get(`${a}-${c.q.id}`) ?? null;
+  $('#imprimir-relatorio').onclick = () => imprimirRelatorio({ p, ciclo, grupos, alunos, linhaDe, rotCol, valorCelula, temMult, qtdProvao });
+  document.querySelectorAll('[data-reimportar]').forEach(b => b.onclick = () => importarPdf(ciclo, p, questoes, Number(b.dataset.reimportar)));
+  ['#escolher-prof', '#escolher-prof2'].forEach(s => { if ($(s)) $(s).onclick = () => escolherProfessores(p, ciclo, questoes); });
   const copiar = async (txt, botao) => { try { await navigator.clipboard.writeText(txt); botao.textContent = 'Copiado!'; } catch { $('#link-publico').select(); } };
   if ($('#copiar-link')) $('#copiar-link').onclick = (e) => copiar(linkPublico(p.token), e.target);
   if ($('#copiar-msg')) $('#copiar-msg').onclick = (e) => copiar(mensagem, e.target);
-  if ($('#abrir-fechar')) $('#abrir-fechar').onclick = async () => {
-    await db.from('planilhas').update({ aberta: !p.aberta }).eq('id', p.id); paginaPlanilha(p.id);
-  };
-  if ($('#mais-questao')) $('#mais-questao').onclick = async () => {
-    const nome = window.prompt ? prompt('Nome do professor da nova questão:') : null;
-    if (!nome) return;
-    await db.from('questoes').insert({ planilha_id: p.id, numero: questoes.length + 1, professor: nome.trim() });
-    paginaPlanilha(p.id);
-  };
+  if ($('#abrir-fechar')) $('#abrir-fechar').onclick = async () => { await db.from('planilhas').update({ aberta: !p.aberta }).eq('id', p.id); paginaPlanilha(p.id); };
 
-  // ----- Resolver pendências -----
-  const falhou = (e) => { alertaNotas('Não foi possível salvar: ' + e.message); };
+  // ----- pendências -----
+  const falhou = (e) => alertaNotas('Não foi possível salvar: ' + e.message);
   const lancarNota = async (aluno_id, nota, pendId, questaoId) => {
-    const q = questoes.find(x => x.id === questaoId) || questoes[0];
+    const q = questoes.find(x => x.id === questaoId) || pdfCols[0] || questoes[0];
     if (!q) return falhou({ message: 'planilha sem coluna de nota' });
     const { error: e1 } = await db.from('notas_questao').upsert({ aluno_id, questao_id: q.id, nota, atualizado_em: new Date().toISOString() });
     if (e1) return falhou(e1);
@@ -2755,13 +2993,9 @@ async function paginaPlanilha(planilhaId) {
     if (pendId) await db.from('pendencias_notas').delete().eq('id', pendId);
     paginaPlanilha(p.id);
   };
-  document.querySelectorAll('[data-usar]').forEach(b => b.onclick = () => {
-    const x = pend.find(y => y.id === Number(b.dataset.usar));
-    lancarNota(x.aluno_id, Number(x.nota), x.id, x.questao_id);
-  });
+  document.querySelectorAll('[data-usar]').forEach(b => b.onclick = () => { const x = pend.find(y => y.id === Number(b.dataset.usar)); lancarNota(x.aluno_id, Number(x.nota), x.id, x.questao_id); });
   document.querySelectorAll('[data-lancar]').forEach(b => b.onclick = () => {
-    const x = pend.find(y => y.id === Number(b.dataset.lancar));
-    const destino = Number($(`[data-destino="${x.id}"]`).value);
+    const x = pend.find(y => y.id === Number(b.dataset.lancar)), destino = Number($(`[data-destino="${x.id}"]`).value);
     if (!destino) return alertaNotas('Escolha primeiro o aluno da turma que deve receber esta nota.');
     if (x.nota == null) return alertaNotas('Este item não tem nota válida no documento. Digite a nota direto na linha do aluno.');
     lancarNota(destino, Number(x.nota), x.id, x.questao_id);
@@ -2771,77 +3005,54 @@ async function paginaPlanilha(planilhaId) {
     if (e) return falhou(e);
     paginaPlanilha(p.id);
   });
-
-  // ----- Multiplicador por aluno -----
+  // ----- multiplicador e recálculo da linha -----
   const atualizarLinha = (aluno) => {
-    const c = linhaDe(aluno);
-    const tr = $('#tabela-notas').querySelector(`tr[data-linha="${aluno}"]`);
-    tr.querySelector('[data-soma]').textContent = fmt(c.soma);
-    tr.querySelector('[data-soma]').classList.toggle('acima', c.soma > 10 && !misto);
-    tr.querySelector('[data-real]').textContent = fmt(c.real);
-    tr.querySelector('[data-final]').textContent = fmt(c.final);
+    const l = linhaDe(aluno), tr = $('#tabela-notas').querySelector(`tr[data-linha="${aluno}"]`);
+    const s = tr.querySelector('[data-soma]'); if (s) { s.textContent = fmt(l.soma); s.classList.toggle('acima', l.soma > 10); }
+    const m = tr.querySelector('[data-media-provao]'); if (m) m.textContent = fmt(l.partes.provao == null ? null : r2(l.partes.provao));
+    tr.querySelector('[data-real]').textContent = fmt(l.real);
+    const f = tr.querySelector('[data-final]'); if (f) f.textContent = fmt(l.final);
   };
   document.querySelectorAll('[data-mult]').forEach(ch => ch.onchange = async () => {
     const aluno_id = Number(ch.dataset.mult);
     ch.disabled = true;
-    const { error: e } = ch.checked
-      ? await db.from('sem_multiplicador').delete().eq('planilha_id', p.id).eq('aluno_id', aluno_id)
+    const { error: e } = ch.checked ? await db.from('sem_multiplicador').delete().eq('planilha_id', p.id).eq('aluno_id', aluno_id)
       : await db.from('sem_multiplicador').insert({ planilha_id: p.id, aluno_id });
     ch.disabled = false;
     if (e) { ch.checked = !ch.checked; return falhou(e); }
     ch.checked ? semM.delete(aluno_id) : semM.add(aluno_id);
     atualizarLinha(aluno_id);
   });
-
-  // ----- Salvar nota digitada pela coordenação -----
   ligarNotas($('#tabela-notas'), (d, v) => {
     const aluno_id = Number(d.aluno);
-    if (d.segunda) return v == null
-      ? db.from('segunda_chamada').delete().eq('aluno_id', aluno_id).eq('planilha_id', p.id)
+    if (d.segunda) return v == null ? db.from('segunda_chamada').delete().eq('aluno_id', aluno_id).eq('planilha_id', p.id)
       : db.from('segunda_chamada').upsert({ aluno_id, planilha_id: p.id, nota: v });
     const questao_id = Number(d.questao);
-    return v == null
-      ? db.from('notas_questao').delete().eq('aluno_id', aluno_id).eq('questao_id', questao_id)
+    return v == null ? db.from('notas_questao').delete().eq('aluno_id', aluno_id).eq('questao_id', questao_id)
       : db.from('notas_questao').upsert({ aluno_id, questao_id, nota: v, atualizado_em: new Date().toISOString() });
   }, async (d, v) => {
     const aluno = Number(d.aluno);
     if (d.segunda) { v == null ? seg.delete(aluno) : seg.set(aluno, v); } else { valor.set(`${aluno}-${d.questao}`, v); }
     atualizarLinha(aluno);
-    // nota digitada para um aluno com pendência = pendência resolvida
     const daColuna = pendDoAluno(aluno).filter(x => d.segunda || x.questao_id === Number(d.questao) || !x.questao_id);
-    if (v != null && daColuna.length) {
-      for (const x of daColuna) await db.from('pendencias_notas').delete().eq('id', x.id);
-      paginaPlanilha(p.id);
-    }
+    if (v != null && daColuna.length) { for (const x of daColuna) await db.from('pendencias_notas').delete().eq('id', x.id); paginaPlanilha(p.id); }
   });
 }
 
-// Relatório de notas para imprimir: sem multiplicador (notas dos professores) ou com multiplicador
-function imprimirRelatorio({ p, ciclo, questoes, alunos, valor, seg, semM, doc, linhaDe, temSegunda = true, misto = false }, comMult) {
-  const hoje = new Date().toLocaleDateString('pt-BR');
-  const linhas = alunos.map((a, i) => ({ a, i, c: linhaDe(a.id) }));
-  const media = (k) => {
-    const v = linhas.map(l => l.c[k]).filter(x => x != null);
-    return v.length ? fmt(Math.round(v.reduce((s, x) => s + x, 0) / v.length * 100) / 100) : '—';
-  };
-  const semNota = linhas.filter(l => l.c.real == null).length;
-  const cab = comMult
-    ? `<th class="n">Nº</th><th>Aluno</th><th class="n">Nota real</th><th class="n">Multiplicador</th><th class="n">Nota final</th>`
-    : `<th class="n">Nº</th><th>Aluno</th>${questoes.map(q => `<th class="n">${doc ? esc(nomeColuna(q)) : misto ? (colunaPdf(q) ? 'Prova (PDF)' : `Redação<br>${esc(q.professor)}`) : `Q${q.numero}<br>${esc(q.professor)}`}</th>`).join('')}
-       ${doc || misto ? '' : '<th class="n">Soma</th>'}${temSegunda ? '<th class="n">2ª chamada</th>' : ''}<th class="n">Nota real</th>`;
-  const corpo = linhas.map(({ a, i, c }) => comMult
-    ? `<tr><td class="n">${i + 1}</td><td>${esc(a.nome)}</td><td class="n">${fmt(c.real)}</td>
-        <td class="n">${semM.has(a.id) ? 'não aplicado' : '× ' + fmt(MULT[p.nm])}</td><td class="n forte">${fmt(c.final)}</td></tr>`
-    : `<tr><td class="n">${i + 1}</td><td>${esc(a.nome)}</td>${questoes.map(q => `<td class="n">${fmt(valor.get(`${a.id}-${q.id}`))}</td>`).join('')}
-        ${doc || misto ? '' : `<td class="n">${fmt(c.soma)}</td>`}${temSegunda ? `<td class="n">${fmt(seg.get(a.id))}</td>` : ''}<td class="n forte">${fmt(c.real)}</td></tr>`).join('');
+// Relatório para imprimir: todas as colunas + nota real e, no ITA/IME, a nota final com × 1,5
+function imprimirRelatorio({ p, ciclo, grupos, alunos, linhaDe, rotCol, valorCelula, temMult, qtdProvao }) {
+  const linhas = alunos.map((a, i) => ({ a, i, l: linhaDe(a.id) }));
+  const media = (k) => { const v = linhas.map(x => x.l[k]).filter(x => x != null); return v.length ? fmt(r2(v.reduce((s, x) => s + x, 0) / v.length)) : '—'; };
+  const semNota = linhas.filter(x => x.l.real == null).length;
+  const cols = grupos.flatMap(g => g.cols);
   $('#impressao').innerHTML = `
-    <div class="imp-topo"><h1>NOTAS · ${esc(p.materia.toUpperCase())} · ${p.nm} · ${esc(nomeTurma(p.turma_id).toUpperCase())}</h1>
-      <span>${esc(ciclo.nome)} · impresso em ${hoje}</span></div>
-    <p class="imp-sub"><strong>${comMult ? `Com multiplicador (× ${fmt(MULT[p.nm])}, nota final no máximo 10)` : (MULT[p.nm] !== 1 ? 'Sem multiplicador — notas lançadas pelos professores' : 'Notas lançadas')}</strong>
-      · ${alunos.length} alunos</p>
-    <table class="imp-tabela"><thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody></table>
-    <p class="imp-rodape">Média da turma: nota real ${media('real')}${comMult ? ` · nota final ${media('final')}` : ''}
-      ${semNota ? ` · ${semNota} ${semNota === 1 ? 'aluno sem nota' : 'alunos sem nota'}` : ''}</p>`;
+    <div class="imp-topo"><h1>NOTAS · ${esc(p.materia.toUpperCase())} · ${p.nm} ${esc((TIPOS_NM[p.tipo] || '').toUpperCase())} · ${esc(nomeTurma(p.turma_id).toUpperCase())}</h1>
+      <span>${esc(ciclo.nome)} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
+    <p class="imp-sub">${esc(regraDaPlanilha(p, qtdProvao))} · ${alunos.length} alunos</p>
+    <table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th>${cols.map(c => `<th class="n">${rotCol(c)}</th>`).join('')}<th class="n">Nota real</th>${temMult ? '<th class="n">Nota final<br>(× 1,5)</th>' : ''}</tr></thead>
+    <tbody>${linhas.map(({ a, i, l }) => `<tr><td class="n">${i + 1}</td><td>${esc(a.nome)}</td>${cols.map(c => `<td class="n">${fmt(valorCelula(c, a.id, l))}</td>`).join('')}
+      <td class="n forte">${fmt(l.real)}</td>${temMult ? `<td class="n forte">${fmt(l.final)}</td>` : ''}</tr>`).join('')}</tbody></table>
+    <p class="imp-rodape">Média da turma: nota real ${media('real')}${temMult ? ` · nota final ${media('final')}` : ''}${semNota ? ` · ${semNota} ${semNota === 1 ? 'aluno sem nota' : 'alunos sem nota'}` : ''}</p>`;
   setTimeout(() => window.print(), 100);
 }
 
@@ -2859,7 +3070,7 @@ async function paginaPublica(token) {
 
   const desenhar = () => {
     alvo.innerHTML = `
-      <h1>${esc(pl.materia)} · ${esc(pl.nm)} · ${esc(pl.turma)}</h1>
+      <h1>${esc(pl.materia)} · ${esc(pl.nm)}${pl.tipo ? ' ' + esc(TIPOS_NM[pl.tipo]) : ''} · ${esc(pl.turma)}</h1>
       <p class="subtitulo">${esc(pl.ciclo)} · ${pl.alunos.length} alunos</p>
       ${pl.aberta ? '' : '<div class="aviso erro">Esta planilha foi fechada pela coordenação. As notas não podem mais ser alteradas.</div>'}
       <div class="caixa-link"><strong>Quem é você?</strong>
@@ -2869,14 +3080,14 @@ async function paginaPublica(token) {
       </div>
       <div class="aviso erro escondido alerta-notas"></div>
       <div class="rolavel"><table id="tabela-publica">
-        <thead><tr><th>Nº</th><th>Aluno</th>${pl.questoes.map(q => `<th class="num">${eMisto(pl.nm, pl.materia) ? 'Redação' : 'Q' + q.numero}<br><small>${esc(q.professor)}</small></th>`).join('')}<th class="num ${eMisto(pl.nm, pl.materia) ? 'escondido' : ''}">Soma</th></tr></thead>
+        <thead><tr><th>Nº</th><th>Aluno</th>${pl.questoes.map(q => `<th class="num">${q.parte === 'redacao' ? 'Redação' : 'Q' + (pl.questoes.indexOf(q) + 1)}<br><small>${esc(q.professor)}</small></th>`).join('')}<th class="num ${pl.questoes.every(q => q.parte === 'redacao') ? 'escondido' : ''}">Soma</th></tr></thead>
         <tbody>${pl.alunos.map((a, i) => {
           const vals = pl.questoes.map(q => valor.get(`${a.id}-${q.id}`) ?? null);
-          const soma = calcularLinha(vals, null, pl.nm).soma;
+          const soma = somaPublica(vals);
           return `<tr data-linha="${a.id}"><td>${i + 1}</td><td>${esc(a.nome)}</td>
             ${pl.questoes.map((q, j) => `<td class="num"><input class="nota" inputmode="decimal" data-aluno="${a.id}" data-questao="${q.id}"
                value="${vals[j] == null ? '' : String(vals[j]).replace('.', ',')}" ${pl.aberta && q.id === escolhido ? '' : 'disabled'}></td>`).join('')}
-            <td class="num ${soma > 10 ? 'acima' : ''} ${eMisto(pl.nm, pl.materia) ? 'escondido' : ''}" data-soma>${fmt(soma)}</td></tr>`;
+            <td class="num ${soma > 10 ? 'acima' : ''} ${pl.questoes.every(q => q.parte === 'redacao') ? 'escondido' : ''}" data-soma>${fmt(soma)}</td></tr>`;
         }).join('')}</tbody></table></div>`;
     $('#quem').onchange = () => {
       escolhido = Number($('#quem').value) || null;
@@ -2887,7 +3098,7 @@ async function paginaPublica(token) {
       (d, v) => db.rpc('salvar_nota_publica', { p_token: token, p_aluno: Number(d.aluno), p_questao: Number(d.questao), p_nota: v }),
       (d, v) => {
         valor.set(`${d.aluno}-${d.questao}`, v);
-        const soma = calcularLinha(pl.questoes.map(q => valor.get(`${d.aluno}-${q.id}`) ?? null), null, pl.nm).soma;
+        const soma = somaPublica(pl.questoes.map(q => valor.get(`${d.aluno}-${q.id}`) ?? null));
         const td = $('#tabela-publica').querySelector(`tr[data-linha="${d.aluno}"] [data-soma]`);
         td.textContent = fmt(soma); td.classList.toggle('acima', soma > 10);
       });
@@ -2901,10 +3112,6 @@ async function paginaPublica(token) {
 // encontra cada aluno pelo nome e mostra uma prévia antes de salvar.
 const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const eDocumento = (nm, materia) => nm === 'NM2' || materia === 'Inglês';
-// Linguagens NM1/NM3: uma coluna vem do PDF (coordenação importa) e a Redação vem do link do professor
-const eMisto = (nm, materia) => materia === 'Linguagens' && nm !== 'NM2';
-const colunaPdf = (q) => / \(PDF\)$/.test(q.professor);
 
 // Lê o texto do PDF e monta as linhas (juntando os pedaços que estão na mesma altura da página)
 async function lerLinhasPdf(arquivo) {
@@ -3018,62 +3225,27 @@ function analisarImportacao(info, alunos, turmaId, parcial = false) {
   return { linhas, lancar, pendencias };
 }
 
-// Colunas das planilhas de documento (n = número da coluna; sub = coluna que a 2ª chamada substitui).
-// NM2 de Matemática, Física e Química: Provão ITA + Provão IME + Prova Qualitativa (nota = média das três).
-// NM2 de Linguagens: só a Prova Qualitativa (a nota é a dela, sem média).
-// Inglês (NM1, NM2 e NM3): prova própria de Inglês, via PDF, com 2ª chamada (a nota é a da prova).
-const COLUNAS_NM2 = [
-  { n: 1, nome: 'Provão ITA (PDF)' }, { n: 5, nome: 'Provão IME (PDF)' }, { n: 2, nome: 'Qualitativa (PDF)' },
-  { n: 3, nome: '2ª chamada Provão ITA (PDF)', sub: 1 }, { n: 6, nome: '2ª chamada Provão IME (PDF)', sub: 5 },
-  { n: 4, nome: '2ª chamada Qualitativa (PDF)', sub: 2 }];
-const COLUNAS_INGLES = [{ n: 1, nome: 'Prova de Inglês (PDF)' }, { n: 3, nome: '2ª chamada Prova de Inglês (PDF)', sub: 1 }];
-const colunasDocumento = (nm, materia) => materia === 'Inglês' ? COLUNAS_INGLES
-  : nm !== 'NM2' ? [{ n: 1, nome: 'Documento (PDF)' }]
-  : materia === 'Linguagens' ? COLUNAS_NM2.filter(c => c.n === 2 || c.n === 4) : COLUNAS_NM2;
-const rotuloColuna = (c) => c.nome.replace(' (PDF)', '');
-const regraNm2 = (materia) => materia === 'Linguagens' ? 'Nota real = nota da Prova Qualitativa (Linguagens não tem média na NM2).'
-  : materia === 'Inglês' ? 'Nota real = nota da Prova de Inglês.'
-  : 'Nota real = (Provão ITA + Provão IME + Qualitativa) ÷ 3, quando as três estiverem lançadas.';
-const nomeColuna = (q) => q.professor === 'Documento (PDF)' ? 'Nota do documento' : q.professor.replace(' (PDF)', '');
-// ordem de exibição: cada coluna original seguida da sua 2ª chamada (na NM2: Provão ITA, Provão IME, Qualitativa)
-const ORDEM_NM2 = { 1: 1, 5: 2, 2: 3 };
-const ordenarColunas = (qs, nm) => {
-  const pos = (q) => nm === 'NM2' ? (ORDEM_NM2[q.numero] ?? q.numero + 10) : q.numero;
-  const base = qs.filter(q => !q.substitui_id).sort((a, b) => pos(a) - pos(b));
-  return [...base.flatMap(b => [b, ...qs.filter(x => x.substitui_id === b.id)]), ...qs.filter(x => x.substitui_id && !base.some(b => b.id === x.substitui_id))];
-};
-
-async function importarPdf(ciclo, nm, materia, turmaId, planilhaId = null, coluna = null) {
-  const colunas = colunasDocumento(nm, materia);
-  const colunaDe = (n) => colunas.find(c => c.n === n);
-  const comEscolha = colunas.length > 1; // NM2 e Inglês: escolher de qual prova é o PDF
+async function importarPdf(ciclo, p, questoes, colunaId) {
+  const colunas = questoes.filter(colunaPdf);
+  const nm = p.nm, materia = p.materia, turmaId = p.turma_id;
   const alunos = estado.matriculas.filter(m => m.turma_id === turmaId && m.situacao === 'ativo')
     .map(m => estado.alunos.get(m.aluno_id)).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome));
   $('#fundo-ficha').classList.remove('escondido');
   $('#ficha').classList.add('largo');
   $('#ficha').innerHTML = `
     <div class="modal-topo"><div><h2>Importar notas do PDF</h2>
-      <span class="etiqueta">${esc(materia)} · ${nm} · ${esc(nomeTurma(turmaId))} · ${esc(ciclo.nome)}</span></div>
+      <span class="etiqueta">${esc(materia)} · ${nm} ${TIPOS_NM[p.tipo] || ''} · ${esc(nomeTurma(turmaId))} · ${esc(ciclo.nome)}</span></div>
       <button class="fechar" aria-label="Fechar">×</button></div>
     <div class="secao">
-      <label for="arquivo-pdf">Escolha o PDF com o nome dos alunos e as notas</label>
-      ${comEscolha ? `<label for="qual-prova">Este PDF é</label>
-        <select id="qual-prova">${colunas.map(c => `<option value="${c.n}" ${(coluna || colunas[0].n) === c.n ? 'selected' : ''}>${esc(rotuloColuna(c))}</option>`).join('')}</select>
-        ${materia === 'Linguagens' ? '<p class="subtitulo" style="margin:6px 0 0">Na NM2, Linguagens tem só a Prova Qualitativa.</p>' : ''}
-        ${materia === 'Inglês' ? '<p class="subtitulo" style="margin:6px 0 0">Inglês tem prova própria em cada NM: a Prova de Inglês e a 2ª chamada dela.</p>' : ''}` : ''}
+      <label for="qual-prova">Este PDF é</label>
+      <select id="qual-prova">${colunas.map(c => `<option value="${c.id}" ${c.id === colunaId ? 'selected' : ''}>${esc(NOME_PARTE[c.parte])} · ${esc(nomeColuna(c))}</option>`).join('')}</select>
+      <label for="arquivo-pdf" style="margin-top:10px">Arquivo PDF (nome dos alunos e notas)</label>
       <input type="file" id="arquivo-pdf" accept="application/pdf,.pdf">
-      <p class="subtitulo" style="margin:8px 0 0">O arquivo é lido aqui no seu navegador. Só entra nota de aluno com o nome <strong>igual</strong> ao do sistema;
-        os outros casos ficam em vermelho na planilha, com o motivo, para você corrigir.</p>
+      <p class="subtitulo" style="margin:8px 0 0">O arquivo é lido aqui no navegador. Só entra nota de aluno com o nome <strong>igual</strong> ao do sistema; os outros casos ficam em vermelho na planilha.</p>
     </div>
     <div id="previa"></div>`;
   $('#ficha .fechar').onclick = fecharFicha;
-  // se a pessoa trocar "Este PDF é" depois de escolher o arquivo, a prévia é refeita com a nova escolha
-  let escolhaManual = false;
-  if ($('#qual-prova')) $('#qual-prova').onchange = () => {
-    escolhaManual = true;
-    if ($('#arquivo-pdf').files[0]) $('#arquivo-pdf').onchange({ target: $('#arquivo-pdf') });
-  };
-
+  $('#qual-prova').onchange = () => { if ($('#arquivo-pdf').files[0]) $('#arquivo-pdf').onchange({ target: $('#arquivo-pdf') }); };
   $('#arquivo-pdf').onchange = async (e) => {
     const arq = e.target.files[0]; if (!arq) return;
     $('#previa').innerHTML = '<div class="carregando">Lendo o PDF…</div>';
@@ -3081,94 +3253,50 @@ async function importarPdf(ciclo, nm, materia, turmaId, planilhaId = null, colun
     try { info = interpretarPdf(await lerLinhasPdf(arq)); }
     catch (err) { $('#previa').innerHTML = `<div class="secao"><div class="aviso erro">Não consegui ler o PDF: ${esc(err.message)}</div></div>`; return; }
     if (!info.alunos.length) { $('#previa').innerHTML = '<div class="secao"><div class="aviso erro">Não encontrei linhas de alunos com nota neste PDF.</div></div>'; return; }
-
-    // Avisos: disciplina, turma e tipo de simulado diferentes do que foi escolhido
+    const col = colunas.find(c => c.id === Number($('#qual-prova').value));
     const avisos = [];
-    if (info.disciplina && !semAcento(info.disciplina).includes(semAcento(materia))) avisos.push(`O PDF é de <strong>${esc(info.disciplina)}</strong>, mas você está importando para ${esc(materia)}.`);
+    if (info.disciplina && !semAcento(info.disciplina).includes(semAcento(materia))
+      && !(materia === 'Linguagens' && /PORTUGUES|LINGUA|REDACAO/.test(semAcento(info.disciplina)))) avisos.push(`O PDF é de <strong>${esc(info.disciplina)}</strong>, mas a planilha é de ${esc(materia)}.`);
     const codPdf = (semAcento(info.turma).match(/(\d)([AB])I?$/) || []).slice(1).join('');
-    if (codPdf && codPdf !== codigoTurma(nomeTurma(turmaId))) avisos.push(`O PDF é da turma <strong>${esc(info.turma)}</strong>, que parece ser a ${codPdf[0]}ª Série ${codPdf[1]}, não a ${esc(nomeTurma(turmaId))}.`);
-    const tituloSA = semAcento(info.titulo);
-    const segundaCh = /CHAMADA/.test(tituloSA);
-    const provaoIme = /\bIME\b/.test(tituloSA);
-    const provaPdf = materia === 'Inglês' ? (segundaCh ? 3 : 1)
-      : /QUALITATIVA/.test(tituloSA) ? (segundaCh ? 4 : 2)
-      : /PROVAO/.test(tituloSA) ? (provaoIme ? (segundaCh ? 6 : 5) : (segundaCh ? 3 : 1)) : null;
-    const nmPdf = /QUALITATIVA|PROVAO/.test(tituloSA) ? 'NM2' : /\bIME\b/.test(tituloSA) ? 'NM3' : /\bITA\b/.test(tituloSA) ? 'NM1' : null;
-    const rotulo = { NM1: 'ITA (NM1)', NM2: 'Provão/Qualitativa (NM2)', NM3: 'IME (NM3)' };
-    const nomeProva = (n) => colunaDe(n) ? rotuloColuna(colunaDe(n)) : (COLUNAS_NM2.find(c => c.n === n) ? rotuloColuna(COLUNAS_NM2.find(c => c.n === n)) : '');
-    if (nmPdf && nmPdf !== nm) avisos.push(`O título do PDF fala em <strong>${rotulo[nmPdf]}</strong>, mas você está importando para ${nm}.`);
-    if (comEscolha && provaPdf) {
-      // o título diz qual é a prova: se veio de um botão de outra prova, avisa; senão, já escolhe
-      const escolhida = escolhaManual ? Number($('#qual-prova').value) : coluna;
-      if (!colunaDe(provaPdf)) avisos.push(`O título do PDF indica <strong>${nomeProva(provaPdf)}</strong>, mas na ${nm} ${esc(materia)} tem só: ${colunas.filter(c => !c.sub).map(rotuloColuna).join(', ')}. Confira o PDF.`);
-      else if (escolhida && escolhida !== provaPdf) avisos.push(`O título do PDF indica <strong>${nomeProva(provaPdf)}</strong>, mas foi escolhido ${nomeProva(escolhida)}. Confira o campo "Este PDF é".`);
-      else $('#qual-prova').value = String(provaPdf);
-    }
-
-    const colunaEscolhida = comEscolha ? Number($('#qual-prova').value) : 1;
-    const parcial = comEscolha && !!colunaDe(colunaEscolhida)?.sub;
-    if (parcial) avisos.push(`Importando como <strong>${nomeProva(colunaEscolhida)}</strong>: só entram os alunos da lista, e a nota deles substitui a da prova original. Quem não está na lista não fica pendente.`);
+    if (codPdf && codPdf !== codigoTurma(nomeTurma(turmaId))) avisos.push(`O PDF é da turma <strong>${esc(info.turma)}</strong>, não da ${esc(nomeTurma(turmaId))}.`);
+    const t = semAcento(info.titulo);
+    if (/CHAMADA/.test(t) && !col.substitui_id) avisos.push('O título fala em <strong>2ª chamada</strong>, mas foi escolhida a prova original. Confira o campo "Este PDF é".');
+    if (!/CHAMADA/.test(t) && col.substitui_id) avisos.push('Foi escolhida uma coluna de <strong>2ª chamada</strong>, mas o título do PDF não fala em 2ª chamada.');
+    if (/QUALITATIVA/.test(t) && col.parte !== 'qualitativa') avisos.push('O título fala em <strong>Qualitativa</strong>, mas esta coluna não é da prova qualitativa.');
+    if (p.tipo === 'ITA' && /\bIME\b/.test(t) && !/\bITA\b/.test(t)) avisos.push('O título fala em <strong>IME</strong>, mas esta NM é ITA.');
+    if (p.tipo === 'IME' && /\bITA\b/.test(t) && !/\bIME\b/.test(t)) avisos.push('O título fala em <strong>ITA</strong>, mas esta NM é IME.');
+    const parcial = !!col.substitui_id;
+    if (parcial) avisos.push(`Importando como <strong>${esc(nomeColuna(col))}</strong>: só entram os alunos da lista, e a nota deles substitui a da prova original.`);
     const r = analisarImportacao(info, alunos, turmaId, parcial);
     const vermelhas = r.pendencias;
     $('#previa').innerHTML = `
-      <div class="secao">
-        <h3>${esc(info.titulo)}</h3>
+      <div class="secao"><h3>${esc(info.titulo)}</h3>
         ${avisos.map(a => `<div class="pendencia">${a}</div>`).join('')}
-        <p style="margin:6px 0 12px">${info.alunos.length} alunos no documento ·
-          <strong>${r.lancar.length} notas serão lançadas</strong> (nome igual) ·
-          <strong style="color:var(--erro)">${vermelhas.length} ${vermelhas.length === 1 ? 'pendência' : 'pendências'}</strong> (ficam sem nota, em vermelho)</p>
+        <p style="margin:6px 0 12px">${info.alunos.length} alunos no documento · <strong>${r.lancar.length} notas serão lançadas</strong> ·
+          <strong style="color:var(--erro)">${vermelhas.length} ${vermelhas.length === 1 ? 'pendência' : 'pendências'}</strong></p>
         ${vermelhas.length ? `<div class="caixa-erros"><h3>Ficarão em vermelho para você corrigir</h3>
           ${vermelhas.map(x => `<div class="item"><strong>${esc(x.aluno_id ? estado.alunos.get(x.aluno_id).nome : x.nome_documento)}</strong><br>${esc(x.motivo)}</div>`).join('')}</div>` : ''}
-        <div class="rolavel"><table id="tabela-importacao"><thead><tr><th>Nome no documento</th><th class="num">Nota</th><th>Situação</th></tr></thead>
-          <tbody>${r.linhas.map(l => {
-            const vai = r.lancar.some(x => x.nome === l.nome);
-            return `<tr class="${vai ? '' : 'com-erro'}"><td>${esc(l.nome)}</td>
-              <td class="num">${l.nota == null || Number.isNaN(l.nota) ? 'ilegível' : fmt(l.nota)}</td>
-              <td>${vai ? '<span class="status aberta">nome igual · será lançada</span>' : '<span class="status vermelho">não será lançada</span>'}</td></tr>`;
-          }).join('')}</tbody></table></div>
-      </div>
+        <div class="rolavel"><table><thead><tr><th>Nome no documento</th><th class="num">Nota</th><th>Situação</th></tr></thead>
+          <tbody>${r.linhas.map(l => { const vai = r.lancar.some(x => x.nome === l.nome);
+            return `<tr class="${vai ? '' : 'com-erro'}"><td>${esc(l.nome)}</td><td class="num">${l.nota == null || Number.isNaN(l.nota) ? 'ilegível' : fmt(l.nota)}</td>
+              <td>${vai ? '<span class="status aberta">será lançada</span>' : '<span class="status vermelho">não será lançada</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
       <div class="secao"><button class="botao" id="salvar-importacao">Salvar ${r.lancar.length} notas${vermelhas.length ? ` e marcar ${vermelhas.length} pendências` : ''}</button>
         <div id="msg-importacao" class="aviso escondido"></div></div>`;
-
     $('#salvar-importacao').onclick = async () => {
       const msg = $('#msg-importacao');
       $('#salvar-importacao').disabled = true;
       try {
-        // cria a planilha na primeira importação: NM2 com as colunas das suas provas; as outras com uma coluna
-        const numero = comEscolha ? Number($('#qual-prova').value) : 1;
-        let pid = planilhaId;
-        if (!pid) {
-          const { data: p, error } = await db.from('planilhas').insert({ ciclo_id: ciclo.id, nm, materia, turma_id: turmaId, aberta: false }).select().single();
-          if (error) throw error;
-          pid = p.id;
-        }
-        const { data: qs, error: eq } = await db.from('questoes').select('id, numero').eq('planilha_id', pid).order('numero');
-        if (eq) throw eq;
-        // cria as colunas que faltam (as originais antes das de 2ª chamada, que apontam para elas)
-        for (const c of colunas) {
-          if (qs.some(q => q.numero === c.n)) continue;
-          const nova = { planilha_id: pid, numero: c.n, professor: c.nome };
-          if (c.sub) nova.substitui_id = qs.find(q => q.numero === c.sub).id;
-          const { data: criada, error: e2 } = await db.from('questoes').insert(nova).select().single();
-          if (e2) throw e2;
-          qs.push(criada);
-        }
-        const questaoId = qs.find(q => q.numero === numero).id;
-        const prefixo = comEscolha ? `[${nomeProva(numero)}] ` : '';
         if (r.lancar.length) {
-          const { error: e3 } = await db.from('notas_questao').upsert(
-            r.lancar.map(x => ({ aluno_id: x.aluno_id, questao_id: questaoId, nota: x.nota, atualizado_em: new Date().toISOString() })));
+          const { error: e3 } = await db.from('notas_questao').upsert(r.lancar.map(x => ({ aluno_id: x.aluno_id, questao_id: col.id, nota: x.nota, atualizado_em: new Date().toISOString() })));
           if (e3) throw e3;
         }
-        // a lista de pendências desta prova é refeita a cada importação (as da outra prova ficam)
-        const { error: e4 } = await db.from('pendencias_notas').delete().eq('planilha_id', pid).eq('questao_id', questaoId);
+        const { error: e4 } = await db.from('pendencias_notas').delete().eq('planilha_id', p.id).eq('questao_id', col.id);
         if (e4) throw e4;
         if (vermelhas.length) {
-          const { error: e5 } = await db.from('pendencias_notas').insert(vermelhas.map(x => ({ planilha_id: pid, questao_id: questaoId, ...x, motivo: prefixo + x.motivo })));
+          const { error: e5 } = await db.from('pendencias_notas').insert(vermelhas.map(x => ({ planilha_id: p.id, questao_id: col.id, ...x, motivo: `[${nomeColuna(col)}] ` + x.motivo })));
           if (e5) throw e5;
         }
-        fecharFicha();
-        irPara('planilha', pid);
+        fecharFicha(); paginaPlanilha(p.id);
       } catch (err) {
         msg.textContent = 'Não foi possível salvar: ' + err.message; msg.classList.add('erro'); msg.classList.remove('escondido');
         $('#salvar-importacao').disabled = false;
@@ -4695,8 +4823,8 @@ async function paginaBolsas() {
   $('#conteudo').innerHTML = `
     <div class="barra"><h1>Bolsas</h1><div class="espaco"></div>
       <button class="botao" id="bo-imprimir">Imprimir classificação</button></div>
-    <p class="subtitulo">Em cada matéria (Física, Matemática, Química, Linguagens e Inglês) o sistema tira a média das notas finais de NM1, NM2 e NM3
-      dos ciclos marcados. A <strong>nota única</strong> é a média dessas cinco médias. Os alunos são classificados por turma.</p>
+    <p class="subtitulo">Em cada matéria (Física, Matemática, Química, Linguagens e Inglês) o sistema tira a média das notas finais das NMs
+      (ITA, IME e Qualitativa) dos ciclos marcados. A <strong>nota única</strong> é a média dessas cinco médias. Os alunos são classificados por turma.</p>
     <div class="fr-bloco">
       <div class="bo-filtros">
         <div><strong>Ciclos</strong> <span class="subtitulo" style="margin:0">(um ou dois ciclos)</span>
@@ -4714,9 +4842,11 @@ async function paginaBolsas() {
     B.turma = $('#bo-turma').value;
     if (!B.ciclos.length) { ultimo = null; $('#bo-resultado').innerHTML = '<p class="subtitulo">Marque pelo menos um ciclo.</p>'; return; }
     $('#bo-resultado').innerHTML = '<div class="carregando">Calculando…</div>';
-    const { data: notas, error: e2 } = await db.from('historico_notas').select('aluno_id, ciclo_id, nm, materia, nota_multiplicada').in('ciclo_id', B.ciclos);
+    const [{ data: notas, error: e2 }, { data: plans }] = await Promise.all([
+      db.from('historico_notas').select('aluno_id, ciclo_id, nm, materia, nota_multiplicada').in('ciclo_id', B.ciclos),
+      db.from('planilhas').select('ciclo_id, nm, materia, turma_id').in('ciclo_id', B.ciclos)]);
     if (e2) { $('#bo-resultado').innerHTML = `<div class="aviso erro">${esc(e2.message)}</div>`; return; }
-    ultimo = montarBolsas(notas || [], B, ciclos);
+    ultimo = montarBolsas(notas || [], B, ciclos, plans || []);
     $('#bo-resultado').innerHTML = ultimo.html;
     $('#bo-resultado').querySelectorAll('[data-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.aluno)));
   };
@@ -4730,8 +4860,9 @@ async function paginaBolsas() {
   await calcular();
 }
 
-function montarBolsas(notas, B, ciclos) {
-  const esperadas = B.ciclos.length * 3;   // NM1, NM2 e NM3 de cada ciclo
+function montarBolsas(notas, B, ciclos, plans = []) {
+  // notas esperadas = NMs que o ciclo tem para a turma do aluno naquela matéria (ITA, IME e/ou Qualitativa)
+  const esperadas = (tid, mt) => plans.filter(x => x.turma_id === tid && x.materia === mt).length;
   const porAluno = new Map();
   for (const n of notas) {
     if (n.nota_multiplicada == null || !MATERIAS_BOLSA.includes(n.materia)) continue;
@@ -4744,7 +4875,7 @@ function montarBolsas(notas, B, ciclos) {
     const linhas = estado.matriculas.filter(m => m.turma_id === tid && m.situacao === 'ativo').map(m => {
       const a = estado.alunos.get(m.aluno_id), notasAl = porAluno.get(m.aluno_id) || {};
       const medias = Object.fromEntries(MATERIAS_BOLSA.map(mt => [mt, media2(notasAl[mt] || [])]));
-      const faltam = MATERIAS_BOLSA.reduce((s, mt) => s + Math.max(0, esperadas - (notasAl[mt] || []).length), 0);
+      const faltam = MATERIAS_BOLSA.reduce((s, mt) => s + Math.max(0, esperadas(tid, mt) - (notasAl[mt] || []).length), 0);
       const presentes = MATERIAS_BOLSA.map(mt => medias[mt]).filter(v => v != null);
       const unica = media2(presentes);
       return { id: m.aluno_id, nome: a?.nome || '', medias, unica, faixa: faixaBolsa(unica), faltam };
@@ -4765,7 +4896,7 @@ function montarBolsas(notas, B, ciclos) {
           ${MATERIAS_BOLSA.map(m => `<td class="num">${fmt(l.medias[m])}</td>`).join('')}
           <td class="num">${l.faixa ? pill(l.unica, l.faixa) : '—'}</td>
           <td>${l.faixa ? `<span class="bo-faixa" style="--c:${l.faixa.cor}">${l.faixa.nome}</span>` : '<span class="vazio">sem notas</span>'}</td></tr>`).join('')}</tbody></table></div>`}
-    </div>`).join('') + `<p class="subtitulo">Ciclos: ${esc(nomesCiclos)} · notas finais (com multiplicador) · "faltam notas" = NM1, NM2 ou NM3 ainda não lançada; a média usa só as notas que existem.</p>`;
+    </div>`).join('') + `<p class="subtitulo">Ciclos: ${esc(nomesCiclos)} · notas finais (com multiplicador) · "faltam notas" = NM do ciclo ainda sem nota; a média usa só as notas que existem.</p>`;
   const imp = blocos.map(b => `<div class="imp-paisagem bo-imp">
     <div class="imp-topo"><h1>BOLSAS · ${esc(nomeTurma(b.tid).toUpperCase())}</h1><span>${esc(nomesCiclos)} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
     <p class="imp-sub">${FAIXAS_BOLSA.map(f => `${f.nome} (${f.regra}): <strong>${b.conta[f.id]}</strong>`).join(' · ')}</p>
@@ -4774,7 +4905,7 @@ function montarBolsas(notas, B, ciclos) {
         ${MATERIAS_BOLSA.map(m => `<td class="n">${fmt(l.medias[m])}</td>`).join('')}
         <td class="n bo-imp-nota" style="background:${l.faixa?.fundo || '#fff'};color:${l.faixa?.cor || '#000'}"><strong>${fmt(l.unica)}</strong></td>
         <td style="color:${l.faixa?.cor || '#000'}"><strong>${l.faixa?.nome || 'sem notas'}</strong></td></tr>`).join('')}</tbody></table>
-    <p class="imp-rodape">Média de NM1, NM2 e NM3 (notas finais) em cada matéria; nota única = média das cinco matérias. Azul 8 a 10 · Amarela 6,1 a 7,9 · Vermelha 0 a 6.</p></div>`).join('');
+    <p class="imp-rodape">Média das NMs do ciclo (notas finais) em cada matéria; nota única = média das cinco matérias. Azul 8 a 10 · Amarela 6,1 a 7,9 · Vermelha 0 a 6.</p></div>`).join('');
   return { html, imp };
 }
 
@@ -5820,7 +5951,7 @@ async function paginaInicio() {
 // =====================================================================
 // 1ª fase = Provão (NM2); 2ª fase = NM1 (ITA) e NM3 (IME). Sempre Matemática, Física, Química e Inglês.
 const MATERIAS_CORTE = ['Matemática', 'Física', 'Química', 'Inglês'];
-const FASES = { 1: { nome: '1ª fase', prova: 'Provão (NM2)', nms: ['NM2'] }, 2: { nome: '2ª fase', prova: 'NM1 e NM3', nms: ['NM1', 'NM3'] } };
+const FASES = { 1: { nome: '1ª fase', prova: 'NM2', nms: ['NM2'] }, 2: { nome: '2ª fase', prova: 'NM1 e NM3', nms: ['NM1', 'NM3'] } };
 const faseDoNm = (nm) => nm === 'NM2' ? 1 : 2;
 async function carregarCortes(forcar) {
   if (estado.cortes && !forcar) return estado.cortes;
@@ -5919,7 +6050,7 @@ async function paginaComparativos() {
     <div class="barra">
       <select id="rk-turma">${TURMAS_NOTAS.map(t => `<option value="${t}" ${t === f.turma ? 'selected' : ''}>${esc(nomeTurma(t))}</option>`).join('')}</select>
       <select id="rk-ciclo">${ciclos.map(c => `<option value="${c.id}" ${c.id === f.ciclo ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>
-      <select id="rk-nm">${['NM2', 'NM1', 'NM3'].map(nm => `<option value="${nm}" ${nm === f.nm ? 'selected' : ''}>${FASES[faseDoNm(nm)].nome} · ${nm === 'NM2' ? 'Provão (NM2)' : NMS[nm]}</option>`).join('')}</select>
+      <select id="rk-nm">${['NM2', 'NM1', 'NM3'].map(nm => `<option value="${nm}" ${nm === f.nm ? 'selected' : ''}>${FASES[faseDoNm(nm)].nome} · ${NMS[nm]}</option>`).join('')}</select>
       ${vestibulares.length ? seletorVestibular('rk-vest') : ''}
       <div class="espaco"></div><button class="botao leve" id="rk-imprimir">Imprimir ranking</button>
     </div><div id="ranking"></div>`}`;
@@ -6000,7 +6131,7 @@ async function paginaComparativos() {
     const ciclo = ciclos.find(c => c.id === f.ciclo);
     $('#impressao').innerHTML = `<div class="imp-boletim">
       <div class="imp-topo"><h1>RANKING · ${esc(nomeTurma(f.turma).toUpperCase())}</h1>
-        <span>${esc(ciclo?.nome || '')} · ${FASES[faseDoNm(f.nm)].nome} · ${f.nm === 'NM2' ? 'Provão (NM2)' : NMS[f.nm]}${v ? ' · corte ' + esc(nomeVestibular(v)) : ''} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
+        <span>${esc(ciclo?.nome || '')} · ${FASES[faseDoNm(f.nm)].nome} · ${NMS[f.nm]}${v ? ' · corte ' + esc(nomeVestibular(v)) : ''} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
       ${!materias.length ? '<p>Sem notas lançadas.</p>' : `<table class="imp-tabela"><thead><tr><th class="n">#</th><th>Aluno</th>
         ${materias.map(m => `<th class="n">${m}${corte(m) != null ? `<br>corte ${fmt(corte(m))}` : ''}</th>`).join('')}<th class="n">Média</th></tr></thead>
         <tbody>${linhas.map(l => `<tr><td class="n">${l.media == null ? '—' : ++pos}</td><td>${esc(l.nome)}</td>
@@ -6017,7 +6148,7 @@ async function paginaComparativos() {
 // destaques, quem precisa de auxílio e o desempenho individual.
 // Média = nota final (com multiplicador) das provas escolhidas (NM1, NM2, NM3).
 // =====================================================================
-const CORES_TURMA = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100']; // uma cor fixa por turma, na ordem de TURMAS_NOTAS
+const CORES_TURMA = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#7148c4', '#c93a6e']; // uma cor fixa por turma, na ordem de TURMAS_NOTAS
 const COR_REF = '#8a918d'; // cinza da referência (média da turma)
 const corTurma = (t) => CORES_TURMA[TURMAS_NOTAS.indexOf(t)] || COR_REF;
 const media = (vs) => { const v = vs.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -6034,17 +6165,18 @@ async function buscarTudo(fazer) { // passa de 1000 em 1000 (limite do Supabase)
 }
 async function carregarDesempenho(forcar) {
   if (estado.desemp && !forcar && Date.now() - estado.desemp.quando < 120000) return estado.desemp;
-  const [ciclos, linhas, questoes] = await Promise.all([
+  const [ciclos, linhas, questoes, planilhasAno] = await Promise.all([
     db.from('ciclos').select('*').eq('ano_letivo', ANO_LETIVO).order('criado_em').then(r => { if (r.error) throw r.error; return r.data || []; }),
     buscarTudo(() => db.from('historico_notas').select('aluno_id, planilha_id, ciclo_id, nm, materia, turma_id, nota_multiplicada')
       .eq('ano_letivo', ANO_LETIVO).order('planilha_id').order('aluno_id')),
     buscarTudo(() => db.from('questoes').select('planilha_id, professor').order('id')),
     carregarCortes(),
-  ]);
+    buscarTudo(() => db.from('planilhas').select('id, ciclo_id, nm, materia, turma_id, tipo').order('id')),
+  ]).then(([c, l, q, , pl]) => [c, l, q, pl]);
   const profs = new Map();
   questoes.forEach(q => { const n = q.professor.replace(/ \(PDF\)$/, ''); if (/^(Documento|Provão|Qualitativa|2ª chamada|Redação)/.test(n)) return;
     if (!profs.has(q.planilha_id)) profs.set(q.planilha_id, new Set()); profs.get(q.planilha_id).add(n); });
-  estado.desemp = { quando: Date.now(), ciclos, linhas: linhas.filter(l => l.nota_multiplicada != null).map(l => ({ ...l, nota: Number(l.nota_multiplicada) })), profs };
+  estado.desemp = { quando: Date.now(), ciclos, linhas: linhas.filter(l => l.nota_multiplicada != null).map(l => ({ ...l, nota: Number(l.nota_multiplicada) })), profs, planilhas: planilhasAno || [] };
   return estado.desemp;
 }
 
@@ -6169,7 +6301,7 @@ async function paginaDesempenho(alunoInicial) {
     <div class="barra filtros-desemp">
       <select id="de-ciclo" aria-label="Ciclo">${ciclosCom.map(c => `<option value="${c.id}" ${c.id === f.ciclo ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>
       <select id="de-turma" aria-label="Turma"><option value="0">Todas as turmas</option>${TURMAS_NOTAS.map(t => `<option value="${t}" ${t === f.turma ? 'selected' : ''}>${esc(nomeTurma(t))}</option>`).join('')}</select>
-      <select id="de-provas" aria-label="Provas">${[['todas', 'NM1 + NM2 + NM3'], ['NM1', 'Só NM1 · ITA'], ['NM2', 'Só NM2 · Provão'], ['NM3', 'Só NM3 · IME']].map(([v, t]) => `<option value="${v}" ${v === f.provas ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="de-provas" aria-label="Provas">${[['todas', 'NM1 + NM2 + NM3'], ['NM1', 'Só NM1'], ['NM2', 'Só NM2'], ['NM3', 'Só NM3']].map(([v, t]) => `<option value="${v}" ${v === f.provas ? 'selected' : ''}>${t}</option>`).join('')}</select>
       ${vs.length ? seletorVestibular('de-vest') : ''}
       <input type="text" id="de-busca" list="de-alunos" placeholder="Ver um aluno…" style="max-width:260px">
       <datalist id="de-alunos">${[...estado.alunos.values()].filter(a => d.linhas.some(l => l.aluno_id === a.id)).sort((a, b) => a.nome.localeCompare(b.nome)).map(a => `<option value="${esc(a.nome)}">`).join('')}</datalist>
@@ -6227,6 +6359,7 @@ async function paginaDesempenho(alunoInicial) {
           `<td class="num" style="background:${corCalor(v)};color:${v >= 6 ? '#fff' : '#1d2420'}" title="${esc(nomeTurma(c.t))} · ${mats[i]}: ${fmt(r2(v))}">${fmt(r2(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="subtitulo" style="margin:8px 0 0">Quanto mais escuro o verde, maior a média. Use para ver em que matéria cada turma está mais forte ou mais fraca.</p></div>
       <div class="painel" id="de-relacao"></div>
+      <div class="painel" id="de-media6"></div>
       <div class="grade-paineis">
         <div class="painel"><h3>Destaques (${dest.length})</h3>${dest.length ? `<div class="rolavel lista-alunos"><table><thead><tr><th>Aluno</th><th>Turma</th><th class="num">Média</th><th>Por quê</th></tr></thead>
           <tbody>${dest.map(r => linhaAluno(r, 'bom')).join('')}</tbody></table></div>` : '<p class="subtitulo">Nenhum destaque com esses filtros.</p>'}</div>
@@ -6239,6 +6372,7 @@ async function paginaDesempenho(alunoInicial) {
           <td class="num forte">${fmt(r2(p.media))}</td><td class="num">${fmt(p.min)}</td><td class="num">${fmt(p.max)}</td><td class="num">${Math.round(p.baixo * 100)}%</td>
           <td>${p.media < 4 ? '<span class="razao ruim">Muito difícil?</span>' : p.media > 8.5 ? '<span class="razao bom">Muito fácil?</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
     desenharRelacao(atual, nms);
+    desenharMedia6();
     document.querySelectorAll('[data-ver-aluno]').forEach(el => el.onclick = () => mostrarIndividual(Number(el.dataset.verAluno)));
     if (estado.desempAluno) mostrarIndividual(estado.desempAluno, true);
   }
@@ -6321,6 +6455,38 @@ async function paginaDesempenho(alunoInicial) {
           <td class="n"><strong>${l.r?.media == null ? '—' : fmt(r2(l.r.media))}</strong></td></tr>`).join('')}
           <tr><td></td><td><strong>Média da turma</strong></td>${mats.map(m => `<td class="n"><strong>${mediaMat[m] == null ? '—' : fmt(r2(mediaMat[m]))}</strong></td>`).join('')}<td class="n"><strong>${mediaTurma == null ? '—' : fmt(r2(mediaTurma))}</strong></td></tr></tbody></table>
         <p class="imp-rodape">Nota final (com multiplicador) de ${nms.join(' + ')}; com mais de uma NM, a nota da matéria é a média delas. Em vermelho: abaixo de 5.</p></div>`;
+      setTimeout(() => window.print(), 100);
+    };
+  }
+
+  // Alunos com média 6 ou mais em cada matéria, por turma, só quando o aluno tem todas as NMs daquela matéria no ciclo
+  function desenharMedia6() {
+    const box = $('#de-media6'); if (!box) return;
+    const turma = f.turma || f.m6Turma || TURMAS_NOTAS[0];
+    const ciclo = ciclosCom.find(c => c.id === f.ciclo);
+    const ids = estado.matriculas.filter(m => m.turma_id === turma && m.situacao === 'ativo').map(m => m.aluno_id);
+    const plans = (d.planilhas || []).filter(p => p.ciclo_id === f.ciclo && p.turma_id === turma);
+    const colunas = MATERIAS_BOLSA.map(mat => {
+      const ps = plans.filter(p => p.materia === mat);
+      const res = ids.map(id => { const ns = ps.map(p => d.linhas.find(l => l.planilha_id === p.id && l.aluno_id === id)?.nota ?? null);
+        return { id, completo: ps.length > 0 && ns.every(v => v != null), media: ns.every(v => v != null) && ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null }; });
+      const completos = res.filter(x => x.completo);
+      return { mat, nms: ps.map(p => p.nm).sort(), completos: completos.length, lista: completos.filter(x => r2(x.media) >= 6).sort((a, b) => b.media - a.media) };
+    });
+    const html = (imp) => colunas.map(c => `<div class="${imp ? 'm6-imp' : 'm6-col'}"><h4>${c.mat} <small>${c.lista.length} de ${c.completos}</small></h4>
+      ${!c.nms.length ? '<p class="vazio">sem NM neste ciclo</p>' : !c.completos ? '<p class="vazio">ninguém com o ciclo completo</p>'
+        : c.lista.length ? `<ol>${c.lista.map(x => `<li ${imp ? '' : `class="clicavel" data-ver-aluno="${x.id}"`}><span>${esc(nomeAluno(x.id))}</span><b>${fmt(r2(x.media))}</b></li>`).join('')}</ol>` : '<p class="vazio">ninguém com média 6</p>'}</div>`).join('');
+    box.innerHTML = `<div class="barra" style="margin-bottom:8px"><h3 style="margin:0">Média 6 ou mais por matéria</h3><div class="espaco"></div>
+        ${f.turma ? `<strong>${esc(nomeTurma(turma))}</strong>` : `<select id="m6-turma" aria-label="Turma">${TURMAS_NOTAS.map(t => `<option value="${t}" ${t === turma ? 'selected' : ''}>${esc(nomeTurma(t))}</option>`).join('')}</select>`}
+        <button class="botao leve" id="m6-imprimir">Imprimir</button></div>
+      <div class="m6-grade">${html(false)}</div>
+      <p class="subtitulo" style="margin:8px 0 0">${esc(ciclo?.nome || '')} · só entra quem tem todas as NMs da matéria lançadas no ciclo (ciclo completo) · média das notas finais · "x de y" = com média 6 de quem completou.</p>`;
+    if ($('#m6-turma')) $('#m6-turma').onchange = () => { f.m6Turma = Number($('#m6-turma').value); desenharMedia6(); };
+    box.querySelectorAll('[data-ver-aluno]').forEach(el => el.onclick = () => mostrarIndividual(Number(el.dataset.verAluno)));
+    $('#m6-imprimir').onclick = () => {
+      $('#impressao').innerHTML = `<div class="imp-paisagem"><div class="imp-topo"><h1>MÉDIA 6 OU MAIS · ${esc(nomeTurma(turma).toUpperCase())}</h1>
+        <span>${esc(ciclo?.nome || '')} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div><div class="m6-imp-grade">${html(true)}</div>
+        <p class="imp-rodape">Alunos com todas as NMs da matéria lançadas no ciclo e média das notas finais igual ou acima de 6.</p></div>`;
       setTimeout(() => window.print(), 100);
     };
   }
