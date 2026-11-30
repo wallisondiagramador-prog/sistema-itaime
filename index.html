@@ -120,6 +120,8 @@
   .cfg-chip input:checked + span { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-escuro); font-weight: 600; }
   .cfg-qtd { width: auto !important; padding: 1px 4px !important; font-size: 12.5px; border-radius: 6px; }
   .ci-titulo { margin: 22px 0 8px; }
+  .ci-lado { display: flex; flex-wrap: wrap; gap: 0 24px; align-items: flex-start; }
+  .ci-bloco { min-width: 0; max-width: 100%; }
   .ci-tabela { width: auto; min-width: 0; }
   .ci-tabela th { text-align: center; } .ci-tabela th:first-child { text-align: left; min-width: 120px; }
   .ci-tabela td { width: 150px; }
@@ -2750,14 +2752,14 @@ async function paginaCiclo(cicloId) {
       ${ed ? '<button class="botao leve" id="configurar">Configurar NMs</button>' : ''}
       ${estado.papel === 'admin' ? '<button class="botao leve" id="apagar-ciclo">Apagar ciclo…</button>' : ''}</div>
     ${(cfg || []).length ? '' : '<div class="aviso">Este ciclo ainda não tem NMs configuradas. Clique em "Configurar NMs".</div>'}
-    ${['NM1', 'NM2', 'NM3'].map(nm => { const ts = turmasNm(nm); if (!ts.length) return '';
-      return `<h2 class="ci-titulo">${nm}</h2>
+    <div class="ci-lado">${['NM1', 'NM2', 'NM3'].map(nm => { const ts = turmasNm(nm); if (!ts.length) return '';
+      return `<div class="ci-bloco"><h2 class="ci-titulo">${nm}</h2>
       <div class="rolavel"><table class="ci-tabela">
         <thead><tr><th>Matéria</th>${ts.map(t => { const c = cfg.find(x => x.turma_id === t.id && x.nm === nm);
           return `<th>${esc(nomeCurtoTurma(t))}<br><span class="ci-tipo t-${c.tipo.toLowerCase()}">${TIPOS_NM[c.tipo]}${multDe(c.tipo) > 1 ? ' · ×1,5' : ''}</span></th>`; }).join('')}</tr></thead>
         <tbody>${MATERIAS.filter(m => ts.some(t => planilhas.some(p => p.nm === nm && p.materia === m && p.turma_id === t.id)))
           .map(m => `<tr><td><strong>${m}</strong></td>${ts.map(t => celula(nm, m, t.id)).join('')}</tr>`).join('')}</tbody>
-      </table></div>`; }).join('')}`;
+      </table></div></div>`; }).join('')}</div>`;
   $('#voltar').onclick = () => irPara('notas');
   if ($('#configurar')) $('#configurar').onclick = () => configurarCiclo(ciclo);
   if ($('#apagar-ciclo')) $('#apagar-ciclo').onclick = () => apagarCiclo(ciclo, planilhas.length, (linhas || []).filter(x => x.nota_real != null).length);
