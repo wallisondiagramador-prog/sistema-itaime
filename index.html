@@ -100,6 +100,48 @@
   .ev-alunos summary { cursor: pointer; color: var(--verde); font-size: 13px; }
   .ev-alunos div { font-size: 13px; padding-left: 8px; }
   .fr-eventos { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  /* ---------- Início ---------- */
+  .in-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .in-topo h1 { margin: 0 0 4px; }
+  .in-topo .subtitulo::first-letter { text-transform: uppercase; }
+  .in-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .in-num { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--branco); border: 1px solid var(--borda); border-top: 4px solid var(--borda); border-radius: 12px; padding: 14px 16px; transition: box-shadow .15s, transform .15s; }
+  .in-num:hover { box-shadow: 0 4px 14px rgba(0,0,0,.07); transform: translateY(-1px); }
+  .in-num strong { font-size: 30px; line-height: 1.05; }
+  .in-num span { font-weight: 600; font-size: 14px; }
+  .in-num small { color: var(--suave); font-size: 12px; }
+  .in-num.vermelho { border-top-color: var(--erro); } .in-num.vermelho strong { color: var(--erro); }
+  .in-num.amarelo { border-top-color: var(--alerta); } .in-num.amarelo strong { color: var(--alerta); }
+  .in-num.verde { border-top-color: var(--verde); } .in-num.verde strong { color: var(--verde); }
+  .in-grade { columns: 3 330px; column-gap: 16px; }
+  .in-quadro { background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 16px; }
+  .in-quadro > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--borda); background: var(--fundo); }
+  .in-quadro h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .in-icone { width: 28px; height: 28px; border-radius: 8px; background: var(--branco); border: 1px solid var(--borda); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .in-quadro header .link { font-size: 13px; white-space: nowrap; }
+  .in-corpo { padding: 6px 8px 10px; }
+  .in-corpo h3 { font-size: 13px; margin: 10px 8px 4px; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; }
+  .in-corpo h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .in-linha { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; background: transparent; border-radius: 8px; text-align: left; font: inherit; color: inherit; }
+  button.in-linha { cursor: pointer; } button.in-linha:hover { background: var(--fundo); }
+  .in-linha .foto, .in-linha .sem-foto { width: 36px; height: 36px; min-width: 36px; border-radius: 50%; object-fit: cover; font-size: 13px; }
+  .in-nome { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .in-nome strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .in-nome small { color: var(--suave); font-size: 12px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .in-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--suave); white-space: nowrap; }
+  .in-hoje { color: var(--verde); font-weight: 700; font-size: 13px; }
+  .in-pct { font-weight: 700; font-size: 14px; } .in-pct.vermelho { color: var(--erro); } .in-pct.amarelo { color: var(--alerta); }
+  .in-barra { width: 64px; height: 5px; border-radius: 99px; background: var(--fundo); overflow: hidden; }
+  .in-barra span { display: block; height: 100%; background: var(--alerta); border-radius: 99px; }
+  .in-vazio { margin: 14px 8px; color: var(--verde); font-weight: 600; }
+  .in-mais, .in-rodape { margin: 6px 8px 0; font-size: 12.5px; color: var(--suave); }
+  .in-rodape { border-top: 1px solid var(--fundo); padding-top: 8px; }
+  .in-texto { margin: 8px; font-size: 14px; }
+  .in-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 6px; }
+  .in-chip { border: 1px solid var(--borda); background: var(--fundo); border-radius: 99px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .in-chip:hover { border-color: var(--verde); color: var(--verde); }
+  @media (max-width: 560px) { .in-grade { columns: 1; } .in-nums { grid-template-columns: 1fr 1fr; gap: 8px; } .in-num { padding: 10px 12px; } .in-num strong { font-size: 22px; } .in-num small { display: none; } }
   #faixa-simulacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; background: #b54708; color: #fff;
     padding: 7px 14px; font-size: 14px; font-weight: 600; text-align: center; }
   #faixa-simulacao.escondido { display: none; }
@@ -548,10 +590,11 @@
   <header>
     <div id="faixa-simulacao" class="escondido"><span id="faixa-texto"></span><button class="botao pequeno" id="sair-simulacao">Voltar ao meu acesso</button></div>
     <div class="topo">
-      <div class="marca" style="font-size:18px">ITA-IME</div>
+      <div class="marca" id="marca-topo" style="font-size:18px;cursor:pointer" title="Ir para o Início">ITA-IME</div>
       <button class="botao leve" id="menu-botao" aria-expanded="false" aria-controls="menu-principal"><span class="barras" aria-hidden="true">☰</span><span id="menu-atual">Menu</span></button>
       <nav id="menu-principal" aria-label="Menu principal">
-        <button data-pagina="turmas" class="ativa escondido">Turmas</button>
+        <button data-pagina="inicio" class="ativa escondido">Início</button>
+        <button data-pagina="turmas" class="escondido">Turmas</button>
         <button data-pagina="notas" class="escondido">Notas</button>
         <button data-pagina="comparativos" class="escondido">Comparativos</button>
         <button data-pagina="desempenho" class="escondido">Desempenho</button>
@@ -851,10 +894,11 @@ function podePagina(pagina) {
   if (pagina === 'equipe') return estado.papel === 'admin';
   if (pagina === 'ocorrencias') return permite('ocorrencias') || permite('atendimento');
   if (pagina === 'professores') return permite('professores') || permite('registros');
+  if (pagina === 'inicio') return true;
   return permite(MODULO_PAGINA[pagina] || pagina);
 }
 function primeiraPagina() {
-  return ['turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'busca', 'professores', 'bolsas', 'equipe']
+  return ['inicio', 'turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'busca', 'professores', 'bolsas', 'equipe']
     .find(podePagina) || 'turmas';
 }
 
@@ -876,6 +920,7 @@ $('#menu-botao').onclick = (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('#tela-sistema header')) fecharMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
 $('#sair-simulacao').onclick = sairSimulacao;
+$('#marca-topo').onclick = () => irPara('inicio');
 // cada tela fica guardada no histórico do navegador: o botão "Voltar" do navegador volta para a tela anterior do sistema
 function irPara(pagina, extra, modo) {
   const mesma = estado.pagina && estado.pagina[0] === pagina && estado.pagina[1] === extra;
@@ -891,7 +936,7 @@ function irPara(pagina, extra, modo) {
   const abaAtual = document.querySelector(`nav button[data-pagina="${menu}"]`);
   if ($('#menu-atual')) $('#menu-atual').textContent = abaAtual ? abaAtual.textContent.trim() : 'Menu';
   fecharMenu();
-  ({ turmas: paginaTurmas, turma: paginaTurma, busca: paginaBusca, equipe: paginaEquipe,
+  ({ inicio: paginaInicio, turmas: paginaTurmas, turma: paginaTurma, busca: paginaBusca, equipe: paginaEquipe,
      notas: paginaNotas, ciclo: paginaCiclo, planilha: paginaPlanilha, professores: paginaProfessores, ocorrencias: paginaOcorrencias, comparativos: paginaComparativos, desempenho: paginaDesempenho, horarios: paginaHorarios, frequencia: paginaFrequencia, bolsas: paginaBolsas, atestados: paginaAtestados })[pagina](extra);
 }
 
@@ -5634,6 +5679,138 @@ function formEvento(ev, alunosIni) {
     if (entrar.length) { const { error } = await db.from('evento_alunos').insert(entrar.map(aluno_id => ({ evento_id: id, aluno_id, turma_id: turmaDe(aluno_id) ?? null }))); if (error) return erro(error.message); }
     fecharFicha(); paginaEventos();
   };
+}
+
+// =====================================================================
+// INÍCIO: painel com o que é mais importante hoje (cada quadro aparece só para quem tem acesso)
+// =====================================================================
+const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const turmaDoAluno = (id) => estado.matriculas.find(m => m.aluno_id === id && m.situacao === 'ativo')?.turma_id;
+async function paginaInicio() {
+  const hoje = hojeLocal();
+  const nomeCurto = String(estado.nome || '').split(' ')[0];
+  const veFreq = permite('frequencia'), veOc = permite('ocorrencias'), veReg = permite('registros'), veAt = permite('atestados') || veFreq;
+  $('#conteudo').innerHTML = `<div class="carregando">Montando o painel…</div>`;
+  const nada = Promise.resolve({ data: [] });
+  // cada consulta isolada: se uma falhar, o resto do painel aparece normalmente
+  const seguro = (f) => { try { return Promise.resolve(f()).catch(e => ({ error: e })); } catch (e) { return Promise.resolve({ error: e }); } };
+  const [res, cham, ocs, ocAbertas, reg, cad, ats, evs, sds, fps] = await Promise.all([
+    seguro(() => veFreq ? db.from('frequencia_resumo').select('*').eq('ano_letivo', ANO_LETIVO) : nada),
+    seguro(() => veFreq ? db.from('chamadas').select('turma_id').eq('data', hoje) : nada),
+    seguro(() => veOc ? db.from('ocorrencias').select('id, aluno_id, data, titulo, descricao, tipo, resolvida').order('data', { ascending: false }).order('id', { ascending: false }).limit(8) : nada),
+    seguro(() => veOc ? db.from('ocorrencias').select('id, tipo').eq('resolvida', false) : nada),
+    seguro(() => veReg ? db.from('registro_aulas').select('professor, professor_id, disciplina, ultima_data, acompanhar') : nada),
+    seguro(() => veReg ? cadastroProfessores().then(d => ({ data: d })) : nada),
+    seguro(() => veAt ? db.from('atestados').select('aluno_id, data_fim').lte('data_inicio', hoje).gte('data_fim', hoje) : nada),
+    seguro(() => veAt ? db.from('eventos').select('id, nome, local, data_fim, hora_inicio, hora_fim').lte('data_inicio', hoje).gte('data_fim', hoje) : nada),
+    seguro(() => veAt ? db.from('saidas').select('aluno_id, hora_saida, retorna').eq('data', hoje) : nada),
+    seguro(() => veReg ? db.from('faltas_professores').select('aulas, tipo').gte('data', hoje.slice(0, 8) + '01').lte('data', hoje) : nada),
+  ]);
+  const ok = (r) => (r && !r.error && r.data) || [];
+  const abertas = ok(ocAbertas).filter(o => o.tipo !== 'saida').length;
+  const ativos = new Set(estado.matriculas.filter(m => m.situacao === 'ativo').map(m => m.aluno_id));
+  const nomeAluno = (id) => estado.alunos.get(id)?.nome || 'Aluno';
+
+  // ---- dados de cada quadro ----
+  const alertas = ok(res).filter(r => ativos.has(r.aluno_id) && emAlerta(r))
+    .sort((a, b) => pctPresenca(a) - pctPresenca(b) || b.faltas_seguidas - a.faltas_seguidas);
+  const turmasComAluno = estado.turmas.filter(t => alunosAtivosDaTurma(t.id).length);
+  const feitas = new Set(ok(cham).map(c => c.turma_id));
+  const diaDeAula = (new Date(hoje + 'T12:00').getDay() || 7) <= 6;
+  const semChamada = turmasComAluno.filter(t => !feitas.has(t.id));
+  const cadastro = ok(cad);
+  const profs = new Map();
+  ok(reg).filter(r => r.acompanhar !== false).forEach(r => {
+    const k = chaveDiario(r), s = situacaoRegistro(r.ultima_data), d = r.ultima_data ? diasDesde(r.ultima_data) : null;
+    const p = profs.get(k) || { nome: cadastro.find(c => c.id === r.professor_id)?.nome || r.professor, materia: tituloMat(cadastro.find(c => c.id === r.professor_id)?.materia || ''), sit: 'em_dia', dias: -1 };
+    p.sit = piorSituacao([p.sit, s]);
+    p.dias = d === null || p.dias === null ? null : Math.max(p.dias, d);
+    profs.set(k, p);
+  });
+  const atrasados = [...profs.values()].filter(p => ['sem', 'atrasado'].includes(p.sit))
+    .sort((a, b) => (b.dias === null ? 1e9 : b.dias) - (a.dias === null ? 1e9 : a.dias) || a.nome.localeCompare(b.nome));
+  const atencao = [...profs.values()].filter(p => p.sit === 'atencao').length;
+  const faltasProfMes = ok(fps).reduce((s, f) => s + f.aulas, 0);
+  // fora de sala hoje
+  const evHoje = ok(evs);
+  const { data: evAl } = evHoje.length ? await seguro(() => db.from('evento_alunos').select('evento_id, aluno_id').in('evento_id', evHoje.map(e => e.id))) : { data: [] };
+  const atestadosHoje = ok(ats).filter(a => ativos.has(a.aluno_id));
+  const saidasHoje = ok(sds).filter(s => ativos.has(s.aluno_id));
+  // aniversariantes de hoje até 6 dias à frente
+  const proximos = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(hoje + 'T12:00'); d.setDate(d.getDate() + i); proximos.push(d.toISOString().slice(5, 10)); }
+  const aniversarios = [...ativos].map(id => estado.alunos.get(id)).filter(a => a?.data_nascimento && proximos.includes(a.data_nascimento.slice(5, 10)))
+    .sort((a, b) => proximos.indexOf(a.data_nascimento.slice(5, 10)) - proximos.indexOf(b.data_nascimento.slice(5, 10)) || a.nome.localeCompare(b.nome));
+
+  // ---- pedaços de HTML ----
+  const numero = (valor, rotulo, detalhe, cor, ir) => `<button class="in-num ${cor}" ${ir ? `data-ir="${ir}"` : ''}>
+    <strong>${valor}</strong><span>${rotulo}</span>${detalhe ? `<small>${detalhe}</small>` : ''}</button>`;
+  const quadro = (titulo, icone, conteudo, ir, rotuloIr, extra = '') => `<section class="in-quadro ${extra}">
+    <header><h2><span class="in-icone" aria-hidden="true">${icone}</span>${titulo}</h2>${ir ? `<button class="link" data-ir="${ir}">${rotuloIr || 'Ver tudo'} →</button>` : ''}</header>
+    <div class="in-corpo">${conteudo}</div></section>`;
+  const vazio = (txt) => `<p class="in-vazio">✓ ${txt}</p>`;
+  const linhaAluno = (id, direita, sub) => `<button class="in-linha" data-aluno="${id}">${htmlFoto({ id, nome: nomeAluno(id) })}
+    <span class="in-nome"><strong>${esc(nomeAluno(id))}</strong><small>${esc(turmaCurta(turmaDoAluno(id)) || '')}${sub ? ' · ' + sub : ''}</small></span>${direita || ''}</button>`;
+  const dataCurtaOc = (d) => d === hoje ? 'hoje' : new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+  const nums = [
+    numero(ativos.size, 'alunos ativos', `${turmasComAluno.length} turmas`, '', 'turmas'),
+    veFreq && diaDeAula ? numero(`${turmasComAluno.length - semChamada.length}/${turmasComAluno.length}`, 'chamadas de hoje', semChamada.length ? `${semChamada.length} sem chamada` : 'todas feitas', semChamada.length ? 'amarelo' : 'verde', 'frequencia') : '',
+    veFreq ? numero(alertas.length, 'alunos com faltas em excesso', `presença abaixo de ${FREQ_MINIMA}% ou ${FREQ_SEGUIDAS}+ seguidas`, alertas.length ? 'vermelho' : 'verde', 'frequencia') : '',
+    veOc ? numero(abertas, 'ocorrências em aberto', 'ainda não resolvidas', abertas ? 'amarelo' : 'verde', 'ocorrencias') : '',
+    veReg ? numero(atrasados.length, 'professores com registro atrasado', `${PRAZO_REGISTRO}+ dias sem registrar`, atrasados.length ? 'vermelho' : 'verde', 'professores:registro') : '',
+  ].filter(Boolean).join('');
+
+  const quadros = [];
+  if (veFreq) quadros.push(quadro('Alunos com muitas faltas', '⚠', alertas.length ? alertas.slice(0, 8).map(r => {
+    const p = pctPresenca(r);
+    return linhaAluno(r.aluno_id, `<span class="in-dir"><span class="in-pct ${p < 60 ? 'vermelho' : 'amarelo'}">${p.toLocaleString('pt-BR')}%</span>
+      <span class="in-barra"><span style="width:${Math.max(0, Math.min(100, p))}%"></span></span></span>`,
+      `${r.faltas} falta${r.faltas == 1 ? '' : 's'}${Number(r.faltas_seguidas) >= 2 ? ` · <b>${r.faltas_seguidas} seguidas</b>` : ''}`);
+  }).join('') + (alertas.length > 8 ? `<p class="in-mais">e mais ${alertas.length - 8} aluno${alertas.length - 8 === 1 ? '' : 's'}</p>` : '')
+    : vazio('Nenhum aluno com faltas em excesso.'), 'frequencia', 'Frequência', 'in-largo'));
+  if (veOc) quadros.push(quadro('Últimas ocorrências', '📝', ok(ocs).length ? ok(ocs).map(o => linhaAluno(o.aluno_id,
+    `<span class="in-dir">${o.tipo === 'saida' ? '<span class="status aberta">saída</span>' : `<span class="status ${o.resolvida ? 'fechada' : 'vermelho'}">${o.resolvida ? 'resolvida' : 'em aberto'}</span>`}<small>${dataCurtaOc(o.data)}</small></span>`,
+    esc((o.titulo || o.descricao || '').slice(0, 70)) + ((o.titulo || o.descricao || '').length > 70 ? '…' : ''))).join('')
+    : vazio('Nenhuma ocorrência registrada.'), 'ocorrencias', 'Ocorrências'));
+  if (veReg) quadros.push(quadro('Registro de aulas atrasado', '📚', (atrasados.length ? atrasados.slice(0, 8).map(p => `<div class="in-linha in-prof">
+      <span class="in-nome"><strong>${esc(p.nome)}</strong><small>${esc(p.materia || 'matéria não informada')}</small></span>
+      <span class="status vermelho">${p.dias === null ? 'sem registro' : p.dias + ' dias'}</span></div>`).join('')
+      + (atrasados.length > 8 ? `<p class="in-mais">e mais ${atrasados.length - 8} professor${atrasados.length - 8 === 1 ? '' : 'es'}</p>` : '')
+    : vazio('Todos os professores acompanhados estão em dia.'))
+    + `<p class="in-rodape">${atencao ? `<span class="status amarelo">${atencao} em atenção</span> ` : ''}${faltasProfMes ? `${faltasProfMes} aula${faltasProfMes === 1 ? '' : 's'} perdida${faltasProfMes === 1 ? '' : 's'} por falta de professor neste mês` : 'Nenhuma falta de professor neste mês'}</p>`,
+    'professores:registro', 'Controle'));
+  if (veFreq && diaDeAula) quadros.push(quadro('Chamadas de hoje', '✅', semChamada.length
+    ? `<p class="in-texto">Ainda sem chamada:</p><div class="in-chips">${semChamada.map(t => `<button class="in-chip" data-ir="frequencia">${esc(turmaCurta(t.id))}</button>`).join('')}</div>`
+    : vazio('Todas as turmas já têm chamada hoje.'), 'frequencia', 'Lançar'));
+  if (veAt) {
+    const blocos = [];
+    if (atestadosHoje.length) blocos.push(`<h3>Com atestado</h3>${atestadosHoje.map(a => linhaAluno(a.aluno_id, `<small class="in-dir">até ${esc(dataCurtaOc(a.data_fim))}</small>`)).join('')}`);
+    evHoje.forEach(e => { const al = (evAl || []).filter(x => x.evento_id === e.id && ativos.has(x.aluno_id));
+      blocos.push(`<h3>${esc(e.nome)} <small>${al.length} aluno${al.length === 1 ? '' : 's'}${e.local ? ' · ' + esc(e.local) : ''}${e.hora_inicio ? ' · a partir de ' + esc(hhmm(e.hora_inicio)) : ''}</small></h3>`
+        + `<div class="in-chips">${al.map(x => `<button class="in-chip" data-aluno="${x.aluno_id}">${esc((n => n.length > 1 ? n[0] + ' ' + n[n.length - 1] : n[0])(nomeAluno(x.aluno_id).split(' ')))}</button>`).join('')}</div>`); });
+    if (saidasHoje.length) blocos.push(`<h3>Saíram com autorização</h3>${saidasHoje.map(s => linhaAluno(s.aluno_id, `<small class="in-dir">${esc(hhmm(s.hora_saida))}${s.retorna ? ' · retorna' : ''}</small>`)).join('')}`);
+    quadros.push(quadro('Fora de sala hoje', '🚪', blocos.join('') || vazio('Nenhum atestado, evento ou saída hoje.'), permite('atestados') ? 'atestados' : 'frequencia:eventos', permite('atestados') ? 'Atestados e saídas' : 'Eventos'));
+  }
+  quadros.push(quadro('Aniversariantes da semana', '🎂', aniversarios.length ? aniversarios.slice(0, 10).map(a => {
+    const dia = a.data_nascimento.slice(5, 10), i = proximos.indexOf(dia);
+    return linhaAluno(a.id, `<span class="in-dir ${i === 0 ? 'in-hoje' : ''}">${i === 0 ? '🎉 hoje' : `${dia.slice(3)}/${dia.slice(0, 2)}`}</span>`);
+  }).join('') : vazio('Nenhum aniversário nos próximos 7 dias.')));
+
+  $('#conteudo').innerHTML = `
+    <div class="in-topo"><div><h1>${saudacao()}${nomeCurto ? ', ' + esc(nomeCurto.charAt(0) + nomeCurto.slice(1).toLowerCase()) : ''}!</h1>
+      <p class="subtitulo" style="margin:0">${esc(new Date(hoje + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · o que pede atenção hoje</p></div>
+      <button class="botao leve pequeno" id="in-atualizar" title="Buscar os dados de novo">↻ Atualizar</button></div>
+    <div class="in-nums">${nums}</div>
+    <div class="in-grade">${quadros.join('')}</div>`;
+  await carregarFotos([...$('#conteudo').querySelectorAll('[data-aluno]')].map(b => Number(b.dataset.aluno)));
+  document.querySelectorAll('#conteudo .in-linha[data-aluno]').forEach(b => {
+    const f = b.querySelector('.sem-foto'), id = Number(b.dataset.aluno);
+    if (f && estado.fotos.get(id)) f.outerHTML = htmlFoto(estado.alunos.get(id) || { id, nome: nomeAluno(id) });
+  });
+  $('#in-atualizar').onclick = paginaInicio;
+  document.querySelectorAll('#conteudo [data-ir]').forEach(b => b.onclick = () => { const [p, x] = b.dataset.ir.split(':'); irPara(p, x); });
+  document.querySelectorAll('#conteudo [data-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.aluno)));
 }
 
 // =====================================================================
