@@ -1641,6 +1641,55 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
 // ---------- Ocorrências (só admin e coordenação) ----------
 const PROVIDENCIAS = ['Conversa com o aluno', 'Advertência verbal', 'Advertência escrita', 'Contato com a família', 'Reunião com a família', 'Suspensão'];
 const hojeLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// ---------- aviso à família pelo WhatsApp (falta ou ocorrência) ----------
+// devolve os números de WhatsApp de um telefone cadastrado (pode haver mais de um: "86 9999-0000 / 86 9888-1111")
+function fonesWhats(t) {
+  return String(t || '').split(/[\/,;]| ou | e /i).map(x => {
+    let d = x.replace(/\D/g, '').replace(/^0+/, '');
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    return /^55\d{2}9\d{8}$/.test(d) ? d : null;   // só celular (fixo não tem WhatsApp)
+  }).filter(Boolean);
+}
+const foneBonito = (d) => `(${d.slice(2, 4)}) ${d.slice(4, -4)}-${d.slice(-4)}`;
+const nomeProprio = (n) => String(n || '').toLowerCase().split(/\s+/).filter(Boolean)
+  .map((w, i) => i && ['da', 'de', 'do', 'das', 'dos', 'e'].includes(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ');
+function mensagemAviso(tipo, { resp, aluno, turma, dia, oc }) {
+  const ola = `Olá${resp ? ', ' + nomeProprio(resp).split(' ')[0] : ''}! Aqui é a coordenação do ITA-IME.`;
+  if (tipo === 'falta') return `${ola} Informamos que ${nomeProprio(aluno)}${turma ? ' (' + turma + ')' : ''} faltou às aulas ${dia === hojeLocal() ? 'hoje, ' : 'no dia '}${data(dia)}. Se houver algum motivo, por favor nos avise por aqui. Obrigado!`;
+  return `${ola} Registramos uma ocorrência com ${nomeProprio(aluno)}${turma ? ' (' + turma + ')' : ''} no dia ${data(oc.data)}${oc.titulo ? ': ' + oc.titulo : ''}. ${oc.descricao}${oc.providencia ? ' Providência: ' + oc.providencia + '.' : ''} Ficamos à disposição para conversar.`;
+}
+async function avisarFamilia({ alunoId, tipo, ocorrencia = null, dia = hojeLocal(), depois = () => {} }) {
+  const aluno = estado.alunos.get(alunoId)?.nome || '';
+  const mat = estado.matriculas.find(m => m.aluno_id === alunoId && m.situacao === 'ativo'), turma = mat ? nomeTurma(mat.turma_id) : '';
+  let ant = db.from('avisos_familia').select('enviado_em, enviado_por, telefone').eq('aluno_id', alunoId).eq('tipo', tipo).order('enviado_em', { ascending: false });
+  ant = ocorrencia ? ant.eq('ocorrencia_id', ocorrencia.id) : ant.eq('data_ref', dia);
+  const [{ data: rs }, { data: antes }] = await Promise.all([db.from('aluno_responsavel').select('responsaveis(*)').eq('aluno_id', alunoId), ant]);
+  const opcoes = (rs || []).map(x => x.responsaveis).filter(Boolean).flatMap(r => fonesWhats(r.telefone).map(f => ({ r, f })));
+  const erro = modalForm(tipo === 'falta' ? 'Avisar a família da falta' : 'Avisar a família da ocorrência', esc(aluno), `
+    <div class="largo">${opcoes.length ? `<label>Enviar para</label>${opcoes.map((o, i) => `<label class="marcar"><input type="radio" name="av-para" value="${i}" ${i ? '' : 'checked'}>
+        ${esc(nomeProprio(o.r.nome) || 'Responsável')} · ${foneBonito(o.f)}</label>`).join('')}`
+      : '<div class="aviso erro">Nenhum responsável com celular (com DDD) no cadastro. Corrija o telefone na ficha do aluno (Editar).</div>'}</div>
+    <div class="largo"><label for="av-msg">Mensagem (pode editar)</label><textarea id="av-msg" rows="6"></textarea></div>
+    ${antes?.length ? `<div class="largo aviso">Já avisado: ${antes.map(a => `${new Date(a.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} por ${esc(a.enviado_por)}`).join('; ')}.</div>` : ''}
+    <p class="subtitulo largo" style="margin:0">O WhatsApp abre com a mensagem pronta; é só apertar enviar. O aviso fica registrado${ocorrencia ? ' e a ocorrência passa a "família avisada"' : ''}.</p>`, true);
+  const escrever = () => { const o = opcoes[Number(document.querySelector('[name="av-para"]:checked')?.value || 0)];
+    $('#av-msg').value = mensagemAviso(tipo, { resp: o?.r.nome, aluno, turma, dia, oc: ocorrencia }); };
+  escrever();
+  document.querySelectorAll('[name="av-para"]').forEach(r => r.onchange = escrever);
+  $('#form-salvar').textContent = 'Abrir WhatsApp';
+  $('#form-salvar').disabled = !opcoes.length;
+  $('#form-salvar').onclick = async (e) => {
+    const o = opcoes[Number(document.querySelector('[name="av-para"]:checked')?.value || 0)], msg = $('#av-msg').value.trim();
+    if (!o || !msg) return erro('Escolha o responsável e escreva a mensagem.');
+    window.open(`https://wa.me/${o.f}?text=${encodeURIComponent(msg)}`, '_blank');   // antes de qualquer espera, para o navegador não bloquear
+    e.target.disabled = true;
+    const { error } = await db.from('avisos_familia').insert({ aluno_id: alunoId, responsavel_id: o.r.id, telefone: o.f, tipo,
+      ocorrencia_id: ocorrencia?.id || null, data_ref: ocorrencia ? hojeLocal() : dia, mensagem: msg });
+    if (error) return erro('O WhatsApp abriu, mas o aviso não foi registrado: ' + error.message);
+    fecharFicha(); depois();
+  };
+}
+
 function htmlOcorrencia(o) {
   const saida = o.tipo === 'saida';
   return `<div class="ocorrencia ${saida ? 'oc-saida' : ''}">
@@ -1649,6 +1698,7 @@ function htmlOcorrencia(o) {
       ${saida ? '<span class="status aberta">saída autorizada</span>' : `<span class="status ${o.resolvida ? 'fechada' : 'vermelho'}">${o.resolvida ? 'resolvida' : 'em aberto'}</span>`}
       <span class="status ${o.responsavel_avisado ? 'aberta' : 'fechada'}">${o.responsavel_avisado ? `família avisada${o.data_aviso ? ' em ' + esc(data(o.data_aviso)) : ''}` : 'família não avisada'}</span>
       <span class="espaco"></span>
+      ${veTudo() && !saida ? `<button class="botao leve pequeno" data-oc-avisar="${o.id}">${o.responsavel_avisado ? 'Avisar de novo' : 'Avisar família'}</button>` : ''}
       ${permite('ocorrencias', 'editar') ? `<button class="botao leve pequeno" data-oc-editar="${o.id}">Editar</button>` : ''}
       <button class="botao leve pequeno" data-oc-imprimir="${o.id}">Imprimir</button></div>
     <div class="oc-texto">${esc(o.descricao)}</div>
@@ -1872,6 +1922,8 @@ function mostrarOcorrencias(f) {
     formOcorrencia(id, ocorrencias.find(o => o.id === Number(b.dataset.ocEditar)), voltar));
   document.querySelectorAll('[data-oc-imprimir]').forEach(b => b.onclick = () =>
     imprimirOcorrencias(f, [ocorrencias.find(o => o.id === Number(b.dataset.ocImprimir))]));
+  document.querySelectorAll('[data-oc-avisar]').forEach(b => b.onclick = () =>
+    avisarFamilia({ alunoId: id, tipo: 'ocorrencia', ocorrencia: ocorrencias.find(o => o.id === Number(b.dataset.ocAvisar)), depois: voltar }));
   if ($('#imprimir-ocorrencias')) $('#imprimir-ocorrencias').onclick = () => imprimirOcorrencias(f, ocorrencias);
 }
 // Impressão: foto, nome do aluno e do responsável no topo; depois as ocorrências e as assinaturas
@@ -1962,11 +2014,15 @@ async function paginaOcorrencias() {
             <td>${esc(nomeTurma(m?.turma_id))}${m?.situacao === 'desistente' ? ' <span class="vazio">(desistente)</span>' : ''}</td>
             <td>${tituloDe(o) ? `<strong class="${at ? 'txt-atendimento' : ''}">${esc(tituloDe(o))}</strong><br>` : ''}${at && !o.pode_ler ? '<span class="vazio">Conteúdo sigiloso</span>' : esc(textoDe(o))}</td>
             <td>${at ? esc(o.encaminhamento || '—') : esc(o.providencia || '—')}</td>
-            <td>${at ? '—' : o.responsavel_avisado ? `avisada${o.data_aviso ? ' ' + esc(data(o.data_aviso)) : ''}` : '<span class="status vermelho">não avisada</span>'}</td>
+            <td>${at ? '—' : o.responsavel_avisado ? `avisada${o.data_aviso ? ' ' + esc(data(o.data_aviso)) : ''}` : o._tipo === 'saida' || !veTudo() ? '<span class="status vermelho">não avisada</span>'
+              : `<button class="botao leve pequeno" data-oc-avisar="${o.id}" title="Abrir o WhatsApp com a mensagem pronta">Avisar</button>`}</td>
             <td>${at ? '<span class="tag-atendimento">Atendimento Psicológico</span>' : o._tipo === 'saida' ? '<span class="status aberta">saída autorizada</span>'
               : `<span class="status ${o.resolvida ? 'fechada' : 'vermelho'}">${o.resolvida ? 'resolvida' : 'em aberto'}</span>`}</td></tr>`; }).join('')}</tbody>
       </table></div>`;
     document.querySelectorAll('#oc-tabela [data-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.aluno), 'ocorrencias'));
+    document.querySelectorAll('#oc-tabela [data-oc-avisar]').forEach(b => b.onclick = () => {
+      const o = visiveis.find(x => x._tipo !== 'atendimento' && x.id === Number(b.dataset.ocAvisar));
+      avisarFamilia({ alunoId: o.aluno_id, tipo: 'ocorrencia', ocorrencia: o, depois: () => paginaOcorrencias() }); });
   };
   ['#oc-f-turma', '#oc-f-tipo', '#oc-f-situacao'].forEach(s => { if ($(s)) $(s).onchange = desenhar; });
   $('#oc-f-nome').oninput = desenhar;
@@ -2205,7 +2261,7 @@ const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 
   'equipe', 'professores', 'ciclos', 'ciclo_nms', 'planilhas', 'questoes', 'notas_questao', 'segunda_chamada', 'sem_multiplicador',
   'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
   'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
-  'faltas_professores', 'copias_seguranca', 'historico'];
+  'faltas_professores', 'avisos_familia', 'copias_seguranca', 'historico'];
 // tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
 const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
   sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
@@ -4771,9 +4827,14 @@ async function montarListaPorAula(turmaId, dia, aula) {
     just = new Map((fr || []).filter(x => !x.faltou && x.justificativa).map(x => [x.aluno_id, x.justificativa]));
   }
   const ctx = { chamada: ch.data, freq, just, atestados, saidas };
+  const avisados = new Map();
+  if (veTudo()) {
+    const { data: av } = await db.from('avisos_familia').select('aluno_id, enviado_em').eq('tipo', 'falta').eq('data_ref', dia);
+    (av || []).forEach(a => avisados.set(a.aluno_id, a.enviado_em));
+  }
   const linhas = alunosAtivosDaTurma(turmaId).map((id, i) => ({ id, num: i + 1, nome: estado.alunos.get(id)?.nome || '', ...situacaoNaAula(id, aula, ctx) }));
   const conta = (c) => linhas.filter(l => l.cod === c).length;
-  return { linhas, chamada: !!ch.data, conta: { presente: conta('presente'), falta: conta('falta'), atestado: conta('atestado'), saiu: conta('saiu'), sem: conta('sem') },
+  return { linhas, avisados, chamada: !!ch.data, conta: { presente: conta('presente'), falta: conta('falta'), atestado: conta('atestado'), saiu: conta('saiu'), sem: conta('sem') },
     geradoEm: new Date() };
 }
 function ligarListaPorAula(F) {
@@ -4802,9 +4863,13 @@ function ligarListaPorAula(F) {
         <div class="tile ${c.falta ? 'ruim' : ''}"><span>Faltaram</span><strong>${c.falta}</strong></div>
         <div class="tile"><span>Atestado / justificado</span><strong>${c.atestado}</strong></div>
         <div class="tile"><span>Saíram (autorização)</span><strong>${c.saiu}</strong></div></div>
-      <div class="rolavel"><table class="pa-tabela"><thead><tr><th class="num">Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
-      <tbody>${atual.linhas.map(l => `<tr class="pa-${l.cod}"><td class="num">${l.num}</td><td>${esc(l.nome)}</td><td><span class="pa-sit pa-${l.cod}">${esc(l.texto)}</span></td></tr>`).join('')}</tbody></table></div>
+      <div class="rolavel"><table class="pa-tabela"><thead><tr><th class="num">Nº</th><th>Aluno</th><th>Situação</th>${veTudo() && c.falta ? '<th>Família</th>' : ''}</tr></thead>
+      <tbody>${atual.linhas.map(l => `<tr class="pa-${l.cod}"><td class="num">${l.num}</td><td>${esc(l.nome)}</td><td><span class="pa-sit pa-${l.cod}">${esc(l.texto)}</span></td>${veTudo() && c.falta ? `<td>${l.cod !== 'falta' ? ''
+        : atual.avisados.has(l.id) ? `<span class="status aberta" title="Clique para avisar de novo" data-av-falta="${l.id}" style="cursor:pointer">✓ avisada${atual.avisados.get(l.id) ? ' ' + new Date(atual.avisados.get(l.id)).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</span>`
+        : `<button class="botao leve pequeno" data-av-falta="${l.id}">Avisar</button>`}</td>` : ''}</tr>`).join('')}</tbody></table></div>
       <p class="subtitulo" style="margin:8px 0 0">Situação em ${atual.geradoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Toque em Atualizar para ver mudanças.</p>`;
+    document.querySelectorAll('#pa-lista [data-av-falta]').forEach(b => b.onclick = () =>
+      avisarFamilia({ alunoId: Number(b.dataset.avFalta), tipo: 'falta', dia: $('#pa-dia').value, depois: desenhar }));
   };
   $('#pa-turma').onchange = carregarAulas; $('#pa-dia').onchange = carregarAulas;
   $('#pa-aula').onchange = desenhar; $('#pa-atualizar').onclick = desenhar;
