@@ -2191,11 +2191,92 @@ async function paginaEquipe(aba) {
     <div class="barra"><h1 style="margin:0">Painel administrativo</h1></div>
     <div class="alternar" style="margin:12px 0 18px">
       <button data-aba-painel="usuarios" class="${aba === 'usuarios' ? 'ativa' : ''}">Usuários e permissões</button>
-      <button data-aba-painel="historico" class="${aba === 'historico' ? 'ativa' : ''}">Histórico de alterações</button></div>
+      <button data-aba-painel="historico" class="${aba === 'historico' ? 'ativa' : ''}">Histórico de alterações</button>
+      <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button></div>
     <div id="painel-corpo"><div class="carregando">Carregando…</div></div>`;
   document.querySelectorAll('[data-aba-painel]').forEach(b => b.onclick = () => paginaEquipe(b.dataset.abaPainel));
   if (aba === 'historico') return painelHistorico();
+  if (aba === 'copia') return painelCopia();
   return painelUsuarios();
+}
+
+// ---------- cópia de segurança: todas as tabelas num Excel (uma aba por tabela) ----------
+const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 'matriculas', 'movimentacoes', 'pendencias',
+  'equipe', 'professores', 'ciclos', 'ciclo_nms', 'planilhas', 'questoes', 'notas_questao', 'segunda_chamada', 'sem_multiplicador',
+  'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
+  'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
+  'faltas_professores', 'copias_seguranca', 'historico'];
+// tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
+const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
+  sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
+  ciclo_nms: ['ciclo_id', 'turma_id', 'nm'], equipe: ['email'], notas_corte: ['vestibular_id'] };
+async function lerTabelaInteira(t) {
+  const linhas = [];
+  for (let de = 0; ; de += 1000) {
+    let q = db.from(t).select('*');
+    for (const c of ORDEM_COPIA[t] || ['id']) q = q.order(c);
+    let r = await q.range(de, de + 999);
+    if (r.error && de === 0) r = await db.from(t).select('*').range(de, de + 999);   // se a ordem não servir, lê sem ordem
+    if (r.error) throw r.error;
+    linhas.push(...(r.data || []));
+    if (!r.data || r.data.length < 1000) return linhas;
+  }
+}
+async function gerarCopiaSeguranca(aoAvancar = () => {}) {
+  await carregarScript(XLSX_URL);
+  const wb = XLSX.utils.book_new(), resumo = [], falhas = [];
+  for (const [i, t] of TABELAS_COPIA.entries()) {
+    aoAvancar(i + 1, TABELAS_COPIA.length, t);
+    try {
+      const linhas = (await lerTabelaInteira(t)).map(l => Object.fromEntries(Object.entries(l).map(([k, v]) =>
+        [k, v !== null && typeof v === 'object' ? JSON.stringify(v).slice(0, 32000) : v])));
+      XLSX.utils.book_append_sheet(wb, linhas.length ? XLSX.utils.json_to_sheet(linhas) : XLSX.utils.aoa_to_sheet([['(vazia)']]), t.slice(0, 31));
+      resumo.push([t, linhas.length]);
+    } catch (e) { falhas.push([t, e.message || String(e)]); }
+  }
+  const quando = new Date();
+  const capa = [['Cópia de segurança do Sistema ITA/IME'], ['Feita em', quando.toLocaleString('pt-BR')], ['Por', estado.email || ''], [],
+    ['Tabela', 'Linhas'], ...resumo, ...(falhas.length ? [[], ['Não copiadas', 'Motivo'], ...falhas] : [])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(capa), 'LEIA-ME');
+  wb.SheetNames.unshift(wb.SheetNames.pop());
+  const nome = `copia_sistema_itaime_${hojeLocal()}.xlsx`;
+  return { wb, nome, tabelas: resumo.length, linhas: resumo.reduce((s, r) => s + r[1], 0), falhas };
+}
+async function registrarCopia(c, origem) {
+  await db.from('copias_seguranca').insert({ origem, tabelas: c.tabelas, linhas: c.linhas, arquivo: c.nome });
+}
+// usada pela tarefa semanal: gera a cópia e deixa o arquivo em base64 em window.__copia
+window.copiaParaDrive = async () => {
+  const c = await gerarCopiaSeguranca();
+  window.__copia = XLSX.write(c.wb, { bookType: 'xlsx', type: 'base64' });
+  await registrarCopia(c, 'automatica');
+  return { nome: c.nome, tabelas: c.tabelas, linhas: c.linhas, falhas: c.falhas, tamanho: window.__copia.length };
+};
+async function painelCopia() {
+  const { data: ult } = await db.from('copias_seguranca').select('*').order('feita_em', { ascending: false }).limit(8);
+  const ultima = ult?.[0], dias = ultima ? Math.floor((Date.now() - new Date(ultima.feita_em)) / 864e5) : null;
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao">
+      <h2 style="margin-top:0">Cópia de segurança</h2>
+      <p class="subtitulo">Baixa todas as tabelas do sistema num arquivo Excel, uma aba por tabela (alunos, notas, frequência, ocorrências…).
+        Toda semana uma cópia também vai sozinha para a pasta do sistema no Google Drive. O arquivo tem dados pessoais de alunos: guarde só em local da escola.</p>
+      ${ultima ? `<div class="aviso ${dias > 8 ? 'erro' : ''}">Última cópia: <strong>${new Date(ultima.feita_em).toLocaleString('pt-BR')}</strong>
+        (${ultima.origem === 'automatica' ? 'automática, para o Drive' : 'baixada no computador'}) — ${ultima.tabelas} tabelas, ${ultima.linhas.toLocaleString('pt-BR')} linhas.
+        ${dias > 8 ? ' Faz mais de uma semana: faça uma cópia agora.' : ''}</div>` : '<div class="aviso">Nenhuma cópia feita ainda.</div>'}
+      <button class="botao" id="copia-agora">Baixar cópia agora</button>
+      <div id="copia-status" class="subtitulo" style="margin-top:8px"></div>
+      ${ult?.length > 1 ? `<h3>Cópias anteriores</h3><ul class="vazio">${ult.slice(1).map(c => `<li>${new Date(c.feita_em).toLocaleString('pt-BR')} · ${c.origem === 'automatica' ? 'Drive' : 'computador'} · ${c.linhas.toLocaleString('pt-BR')} linhas</li>`).join('')}</ul>` : ''}
+    </div>`;
+  $('#copia-agora').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      const c = await gerarCopiaSeguranca((i, n, t) => { $('#copia-status').textContent = `Copiando ${t} (${i} de ${n})…`; });
+      XLSX.writeFile(c.wb, c.nome);
+      await registrarCopia(c, 'manual');
+      $('#copia-status').textContent = `Pronto: ${c.tabelas} tabelas, ${c.linhas.toLocaleString('pt-BR')} linhas.` + (c.falhas.length ? ` Não copiadas: ${c.falhas.map(f => f[0]).join(', ')}.` : '');
+      setTimeout(() => painelCopia(), 2500);
+    } catch (err) { $('#copia-status').textContent = 'Não foi possível: ' + (err.message || err); e.target.disabled = false; }
+  };
 }
 
 async function painelUsuarios() {
