@@ -145,6 +145,14 @@
   .pl-tabela th.g-ling_pdf, .pl-tabela th.g-redacao { border-bottom-color: #eda100; } .pl-tabela th.g-qualitativa, .pl-tabela th.g-ref { border-bottom-color: #7148c4; }
   .pl-tabela td.sub, .pl-tabela td.ref { color: var(--suave); background: var(--fundo); }
   .pl-tabela td.col-2ch input { border-style: dashed; }
+  .pl-datas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .pl-datas label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; font-size: 13px; }
+  .pl-datas input[type=date] { width: auto; padding: 4px 8px; }
+  .pl-tabela td.pl-bloq { color: var(--suave); font-size: 11px; font-weight: 700; background: repeating-linear-gradient(135deg, #f3f3f1 0 6px, #fff 6px 12px); }
+  .pl-tabela td.pl-alvo input { border-color: var(--alerta); background: var(--alerta-fundo); }
+  .pl-bloq-pub { color: var(--suave); font-size: 11px; font-weight: 700; }
+  .pl-falt { display: block; font-size: 11px; font-weight: 700; color: var(--alerta); }
+  .ci-2ch { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 0 6px; margin-top: 2px; color: var(--alerta); background: var(--alerta-fundo); }
   .m6-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
   .m6-col { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: var(--branco); }
   .m6-col h4, .m6-imp h4 { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; }
@@ -2735,7 +2743,7 @@ async function paginaCiclo(cicloId) {
   const [{ data: ciclo, error: e1 }, { data: planilhas, error: e2 }, { data: linhas, error: e3 }, { data: cfg }] = await Promise.all([
     db.from('ciclos').select('*').eq('id', cicloId).single(),
     db.from('planilhas').select('*').eq('ciclo_id', cicloId),
-    db.from('notas_planilha').select('planilha_id, nota_real').eq('ciclo_id', cicloId),
+    db.from('notas_planilha').select('planilha_id, aluno_id, nota_real').eq('ciclo_id', cicloId),
     db.from('ciclo_nms').select('*').eq('ciclo_id', cicloId),
   ]);
   if (e1 || e2 || e3) return erroNaTela(e1 || e2 || e3);
@@ -2743,6 +2751,7 @@ async function paginaCiclo(cicloId) {
   const [{ data: pends }, { data: cols }] = ids.length ? await Promise.all([
     db.from('pendencias_notas').select('planilha_id').in('planilha_id', ids),
     db.from('questoes').select('planilha_id, parte').in('planilha_id', ids)]) : [{ data: [] }, { data: [] }];
+  const { data: aus } = await db.rpc('ausentes_prova', { p_ciclo: cicloId });
   const ed = permite('notas', 'editar');
   const celula = (nm, materia, turmaId) => {
     const p = planilhas.find(x => x.nm === nm && x.materia === materia && x.turma_id === turmaId);
@@ -2752,7 +2761,9 @@ async function paginaCiclo(cicloId) {
     const semProf = ['fase2', 'redacao'].filter(x => p.partes.includes(x) && !(cols || []).some(q => q.planilha_id === p.id && q.parte === x));
     return `<td><button class="ci-cel ${com && com === l.length ? 'ok' : ''}" data-planilha="${p.id}">
       <strong>${com}/${l.length}</strong><small>${p.partes.map(x => x === 'provao' ? 'Provão' : x === 'fase2' ? '2ª fase' : x === 'ling_pdf' ? 'PDF' : x === 'redacao' ? 'Redação' : x === 'ingles_pdf' ? 'PDF' : 'Qualit.').join(' + ')}</small>
-      ${semProf.length ? '<span class="ci-alerta">escolher professores</span>' : ''}${np ? `<span class="ci-pend">${np} pend.</span>` : ''}</button></td>`;
+      ${semProf.length ? '<span class="ci-alerta">escolher professores</span>' : ''}${np ? `<span class="ci-pend">${np} pend.</span>` : ''}${(() => {
+        const n = new Set((aus || []).filter(x => x.planilha_id === p.id && !l.some(y => y.aluno_id === x.aluno_id && y.nota_real != null)).map(x => x.aluno_id)).size;
+        return n ? `<span class="ci-2ch" title="Faltaram no dia da prova">${n} 2ª ch.</span>` : ''; })()}</button></td>`;
   };
   const turmasNm = (nm) => turmasDasNotas().filter(t => (cfg || []).some(c => c.turma_id === t.id && c.nm === nm));
   $('#conteudo').innerHTML = `
@@ -2891,6 +2902,12 @@ async function paginaPlanilha(planilhaId) {
   // ordem: partes na ordem da configuração; dentro de cada parte, cada prova seguida da sua 2ª chamada
   const qs = questoesBrutas || [];
   const questoes = p.partes.flatMap(parte => { const b = qs.filter(q => q.parte === parte && !q.substitui_id); return b.flatMap(x => [x, ...qs.filter(y => y.substitui_id === x.id)]); });
+  const { data: ausTodos } = await db.rpc('ausentes_prova', { p_ciclo: p.ciclo_id });
+  const ausentes = {};   // chave ('q<id>' ou 'fase2') -> Set de alunos que faltaram no dia daquela prova
+  (ausTodos || []).filter(x => x.planilha_id === p.id).forEach(x => (ausentes[x.chave] ||= new Set()).add(x.aluno_id));
+  const datas = p.datas || {};
+  const chaveDe = (q) => q.parte === 'fase2' && !colunaPdf(q) ? 'fase2' : 'q' + (q.substitui_id || q.id);
+  const faltouNa = (a, q) => !!ausentes[chaveDe(q)]?.has(a);
   const refsPl = (irmas || []).sort((a, b) => a.nm.localeCompare(b.nm));
   const { data: refNotas } = refsPl.length ? await db.from('notas_planilha').select('planilha_id, aluno_id, nota_real').in('planilha_id', refsPl.map(x => x.id)) : { data: [] };
   const refDe = (aluno) => refsPl.map(r => (refNotas || []).find(n => n.planilha_id === r.id && n.aluno_id === aluno)?.nota_real ?? null).map(v => v == null ? null : Number(v));
@@ -2929,14 +2946,20 @@ async function paginaPlanilha(planilhaId) {
   const celCol = (c, a, l) => c.ref ? `<td class="num col-prof ref">${fmt(refDe(a.id)[refsPl.indexOf(c.ref)])}</td>`
     : c.extra === 'provao' ? `<td class="num col-prof sub" data-media-provao>${fmt(l.partes.provao == null ? null : r2(l.partes.provao))}</td>`
     : c.extra === 'soma' ? `<td class="num col-prof sub ${l.soma > 10 ? 'acima' : ''}" data-soma>${fmt(l.soma)}</td>`
-    : c.extra === 'seg' ? `<td class="num col-prof">${cx(seg.get(a.id), `data-aluno="${a.id}" data-segunda="1"`)}</td>`
-    : `<td class="num col-prof ${c.q.substitui_id ? 'col-2ch' : ''}">${cx(valor.get(`${a.id}-${c.q.id}`), `data-aluno="${a.id}" data-questao="${c.q.id}"`)}</td>`;
+    : c.extra === 'seg' ? `<td class="num col-prof ${ausentes.fase2?.has(a.id) ? 'pl-alvo' : ''}">${cx(seg.get(a.id), `data-aluno="${a.id}" data-segunda="1"`)}</td>`
+    : !c.q.substitui_id && (colunaPdf(c.q) || c.q.parte === 'fase2') && faltouNa(a.id, c.q) && valor.get(`${a.id}-${c.q.id}`) == null
+      ? `<td class="num col-prof pl-bloq" title="Faltou no dia desta prova: a nota vai na 2ª chamada">2ª ch.</td>`
+    : `<td class="num col-prof ${c.q.substitui_id ? 'col-2ch' : ''} ${c.q.substitui_id && faltouNa(a.id, c.q) ? 'pl-alvo' : ''}">${cx(valor.get(`${a.id}-${c.q.id}`), `data-aluno="${a.id}" data-questao="${c.q.id}"`)}</td>`;
   const pendDoAluno = (id) => pend.filter(x => x.aluno_id === id);
   const soltas = pend.filter(x => !x.aluno_id || !alunos.some(a => a.id === x.aluno_id));
   const acoes = (x) => !editar ? '' : (x.aluno_id && x.nota != null && x.tipo !== 'fora_do_documento'
     ? `<button class="botao pequeno" data-usar="${x.id}">${x.tipo === 'nome_diferente' ? 'É o mesmo aluno: lançar' : 'Lançar esta nota:'} ${fmt(x.nota)}</button>` : '')
     + `<button class="botao leve pequeno" data-descartar="${x.id}">${x.tipo === 'fora_do_documento' ? 'Dispensar aviso' : 'Descartar'}</button>`;
   const motivos = (id) => pendDoAluno(id).map(x => `<span class="motivo">⚠ ${esc(x.motivo)}${acoes(x) ? '<br>' + acoes(x) : ''}</span>`).join('');
+  const provasComData = [...pdfCols.filter(q => !q.substitui_id).map(q => ({ chave: 'q' + q.id, nome: nomeColuna(q) })),
+    ...(p.partes.includes('fase2') ? [{ chave: 'fase2', nome: '2ª fase' }] : [])];
+  const faltasDoAluno = (a) => provasComData.filter(x => ausentes[x.chave]?.has(a)).map(x => x.nome);
+  const nAus = new Set(Object.values(ausentes).flatMap(x => [...x])).size;
   const opcoesAlunos = `<option value="">Escolha o aluno da turma…</option>` + [...alunos].sort((a, b) => a.nome.localeCompare(b.nome)).map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join('');
 
   $('#conteudo').innerHTML = `
@@ -2946,6 +2969,9 @@ async function paginaPlanilha(planilhaId) {
       ${pend.length ? `<span class="status vermelho">${pend.length} ${pend.length === 1 ? 'pendência' : 'pendências'}</span>` : ''}
       <button class="botao leve" id="imprimir-relatorio" style="margin-left:auto">Imprimir</button></div>
     <p class="subtitulo pl-regra">${esc(regraDaPlanilha(p, qtdProvao))}${p.tipo === 'QUALITATIVA' && !refsPl.length ? ' (Ainda não há NM ITA ou IME desta matéria no ciclo: vale só a prova qualitativa.)' : ''}</p>
+    ${provasComData.length ? `<div class="pl-faixa pl-datas"><strong>Data da prova</strong>
+      ${provasComData.map(x => `<label>${esc(x.nome)} ${editar ? `<input type="date" data-data="${x.chave}" value="${esc(datas[x.chave] || '')}">` : `<span>${datas[x.chave] ? data(datas[x.chave]) : '—'}</span>`}</label>`).join('')}
+      <span class="subtitulo" style="margin:0">${nAus ? `<strong>${nAus} ${nAus === 1 ? 'aluno faltou' : 'alunos faltaram'}</strong> no dia: a nota vai só na 2ª chamada.` : 'Quem faltar na chamada desse dia fica só para a 2ª chamada.'}</span></div>` : ''}
     ${pdfCols.length && editar ? `<div class="pl-faixa"><strong>Importar PDF</strong>${pdfCols.map(q => `<button class="botao leve pequeno ${q.substitui_id ? 'pl-2ch' : ''}" data-reimportar="${q.id}">${esc(nomeColuna(q))}</button>`).join('')}</div>` : ''}
     ${faltaProf.length ? `<div class="pl-faixa pl-falta"><strong>Faltam os professores ${faltaProf.includes('redacao') ? 'da Redação' : 'da 2ª fase'}.</strong>
       ${editar ? '<button class="botao pequeno" id="escolher-prof">Escolher professores</button>' : ''}</div>` : ''}
@@ -2968,7 +2994,8 @@ async function paginaPlanilha(planilhaId) {
         <th rowspan="2" class="num">Nota real</th>${temMult ? '<th rowspan="2" class="mult col-mult">Usar × 1,5?</th><th rowspan="2" class="num col-mult">Nota final<br><small>máx. 10</small></th>' : ''}</tr>
         <tr>${grupos.flatMap(g => g.cols.map(c => `<th class="num col-prof">${rotCol(c)}</th>`)).join('')}</tr></thead>
       <tbody>${alunos.map((a, i) => { const l = linhaDe(a.id);
-        return `<tr data-linha="${a.id}" class="${pendDoAluno(a.id).length ? 'com-erro' : ''}"><td>${i + 1}</td><td>${esc(a.nome)}${motivos(a.id)}</td>
+        const fa = faltasDoAluno(a.id);
+        return `<tr data-linha="${a.id}" class="${pendDoAluno(a.id).length ? 'com-erro' : ''}"><td>${i + 1}</td><td>${esc(a.nome)}${fa.length ? `<span class="pl-falt">faltou: ${esc(fa.join(', '))} → 2ª chamada</span>` : ''}${motivos(a.id)}</td>
           ${grupos.flatMap(g => g.cols.map(c => celCol(c, a, l))).join('')}
           <td class="num forte" data-real>${fmt(l.real)}</td>
           ${temMult ? `<td class="mult col-mult"><input type="checkbox" data-mult="${a.id}" ${semM.has(a.id) ? '' : 'checked'} ${editar ? '' : 'disabled'} title="Marcado = aplica × 1,5"></td>
@@ -2985,7 +3012,14 @@ async function paginaPlanilha(planilhaId) {
   const valorCelula = (c, a, l) => c.ref ? refDe(a)[refsPl.indexOf(c.ref)] : c.extra === 'provao' ? (l.partes.provao == null ? null : r2(l.partes.provao))
     : c.extra === 'soma' ? l.soma : c.extra === 'seg' ? seg.get(a) ?? null : valor.get(`${a}-${c.q.id}`) ?? null;
   $('#imprimir-relatorio').onclick = () => imprimirRelatorio({ p, ciclo, grupos, alunos, linhaDe, rotCol, valorCelula, temMult, qtdProvao });
-  document.querySelectorAll('[data-reimportar]').forEach(b => b.onclick = () => importarPdf(ciclo, p, questoes, Number(b.dataset.reimportar)));
+  document.querySelectorAll('[data-reimportar]').forEach(b => b.onclick = () => importarPdf(ciclo, p, questoes, Number(b.dataset.reimportar), ausentes));
+  document.querySelectorAll('[data-data]').forEach(inp => inp.onchange = async () => {
+    const novas = { ...datas };
+    if (inp.value) novas[inp.dataset.data] = inp.value; else delete novas[inp.dataset.data];
+    const { error: e } = await db.from('planilhas').update({ datas: novas }).eq('id', p.id);
+    if (e) return alertaNotas('Não foi possível salvar a data: ' + e.message);
+    paginaPlanilha(p.id);
+  });
   ['#escolher-prof', '#escolher-prof2'].forEach(s => { if ($(s)) $(s).onclick = () => escolherProfessores(p, ciclo, questoes); });
   const copiar = async (txt, botao) => { try { await navigator.clipboard.writeText(txt); botao.textContent = 'Copiado!'; } catch { $('#link-publico').select(); } };
   if ($('#copiar-link')) $('#copiar-link').onclick = (e) => copiar(linkPublico(p.token), e.target);
@@ -3074,6 +3108,7 @@ async function paginaPublica(token) {
   const { data: pl, error } = await db.rpc('planilha_publica', { p_token: token });
   if (error || !pl) { alvo.innerHTML = '<div class="aviso erro">Link inválido ou planilha removida. Confira o link com a coordenação.</div>'; return; }
   const valor = new Map(pl.notas.map(n => [`${n.aluno_id}-${n.questao_id}`, Number(n.nota)]));
+  const faltou = new Set(pl.ausentes || []);   // faltaram no dia da 2ª fase: nota só na 2ª chamada (coordenação)
   let escolhido = null;
   try { escolhido = Number(localStorage.getItem('professor-' + token)) || null; } catch {}
   if (!pl.questoes.some(q => q.id === escolhido)) escolhido = null;
@@ -3088,14 +3123,16 @@ async function paginaPublica(token) {
           ${pl.questoes.map(q => `<option value="${q.id}" ${q.id === escolhido ? 'selected' : ''}>Q${q.numero} · ${esc(q.professor)}</option>`).join('')}</select>
         <span class="subtitulo" style="margin:0">Digite as notas da sua questão (0 a 10, vírgula ou ponto). Salva sozinho ao sair da caixa. Enter desce para o próximo aluno.</span>
       </div>
+      ${faltou.size ? `<div class="aviso">${faltou.size} ${faltou.size === 1 ? 'aluno faltou' : 'alunos faltaram'} no dia da prova${pl.data_fase2 ? ' (' + data(pl.data_fase2) + ')' : ''}: a nota ${faltou.size === 1 ? 'dele' : 'deles'} vai na 2ª chamada, lançada pela coordenação.</div>` : ''}
       <div class="aviso erro escondido alerta-notas"></div>
       <div class="rolavel"><table id="tabela-publica">
         <thead><tr><th>Nº</th><th>Aluno</th>${pl.questoes.map(q => `<th class="num">${q.parte === 'redacao' ? 'Redação' : 'Q' + (pl.questoes.indexOf(q) + 1)}<br><small>${esc(q.professor)}</small></th>`).join('')}<th class="num ${pl.questoes.every(q => q.parte === 'redacao') ? 'escondido' : ''}">Soma</th></tr></thead>
         <tbody>${pl.alunos.map((a, i) => {
           const vals = pl.questoes.map(q => valor.get(`${a.id}-${q.id}`) ?? null);
           const soma = somaPublica(vals);
-          return `<tr data-linha="${a.id}"><td>${i + 1}</td><td>${esc(a.nome)}</td>
-            ${pl.questoes.map((q, j) => `<td class="num"><input class="nota" inputmode="decimal" data-aluno="${a.id}" data-questao="${q.id}"
+          const f = faltou.has(a.id);
+          return `<tr data-linha="${a.id}"><td>${i + 1}</td><td>${esc(a.nome)}${f ? '<span class="pl-falt">faltou → 2ª chamada</span>' : ''}</td>
+            ${pl.questoes.map((q, j) => f && q.parte === 'fase2' && vals[j] == null ? '<td class="num pl-bloq-pub">2ª ch.</td>' : `<td class="num"><input class="nota" inputmode="decimal" data-aluno="${a.id}" data-questao="${q.id}"
                value="${vals[j] == null ? '' : String(vals[j]).replace('.', ',')}" ${pl.aberta && q.id === escolhido ? '' : 'disabled'}></td>`).join('')}
             <td class="num ${soma > 10 ? 'acima' : ''} ${pl.questoes.every(q => q.parte === 'redacao') ? 'escondido' : ''}" data-soma>${fmt(soma)}</td></tr>`;
         }).join('')}</tbody></table></div>`;
@@ -3235,7 +3272,7 @@ function analisarImportacao(info, alunos, turmaId, parcial = false) {
   return { linhas, lancar, pendencias };
 }
 
-async function importarPdf(ciclo, p, questoes, colunaId) {
+async function importarPdf(ciclo, p, questoes, colunaId, ausentes = {}) {
   const colunas = questoes.filter(colunaPdf);
   const nm = p.nm, materia = p.materia, turmaId = p.turma_id;
   const alunos = estado.matriculas.filter(m => m.turma_id === turmaId && m.situacao === 'ativo')
@@ -3278,6 +3315,12 @@ async function importarPdf(ciclo, p, questoes, colunaId) {
     const parcial = !!col.substitui_id;
     if (parcial) avisos.push(`Importando como <strong>${esc(nomeColuna(col))}</strong>: só entram os alunos da lista, e a nota deles substitui a da prova original.`);
     const r = analisarImportacao(info, alunos, turmaId, parcial);
+    // quem faltou no dia desta prova fica só para a 2ª chamada: a nota original não entra e não vira pendência
+    const faltou = parcial ? new Set() : (ausentes['q' + col.id] || new Set());
+    const ignorados = r.lancar.filter(x => faltou.has(x.aluno_id));
+    r.lancar = r.lancar.filter(x => !faltou.has(x.aluno_id));
+    r.pendencias = r.pendencias.filter(x => !faltou.has(x.aluno_id));
+    if (faltou.size) avisos.push(`<strong>${faltou.size} ${faltou.size === 1 ? 'aluno faltou' : 'alunos faltaram'}</strong> no dia desta prova e ficam só para a 2ª chamada: ${esc([...faltou].map(id => estado.alunos.get(id)?.nome || '').join(', '))}.${ignorados.length ? ' A nota deles neste PDF não será lançada.' : ''}`);
     const vermelhas = r.pendencias;
     $('#previa').innerHTML = `
       <div class="secao"><h3>${esc(info.titulo)}</h3>
@@ -3287,9 +3330,9 @@ async function importarPdf(ciclo, p, questoes, colunaId) {
         ${vermelhas.length ? `<div class="caixa-erros"><h3>Ficarão em vermelho para você corrigir</h3>
           ${vermelhas.map(x => `<div class="item"><strong>${esc(x.aluno_id ? estado.alunos.get(x.aluno_id).nome : x.nome_documento)}</strong><br>${esc(x.motivo)}</div>`).join('')}</div>` : ''}
         <div class="rolavel"><table><thead><tr><th>Nome no documento</th><th class="num">Nota</th><th>Situação</th></tr></thead>
-          <tbody>${r.linhas.map(l => { const vai = r.lancar.some(x => x.nome === l.nome);
-            return `<tr class="${vai ? '' : 'com-erro'}"><td>${esc(l.nome)}</td><td class="num">${l.nota == null || Number.isNaN(l.nota) ? 'ilegível' : fmt(l.nota)}</td>
-              <td>${vai ? '<span class="status aberta">será lançada</span>' : '<span class="status vermelho">não será lançada</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
+          <tbody>${r.linhas.map(l => { const vai = r.lancar.some(x => x.nome === l.nome), f2 = ignorados.some(x => x.nome === l.nome);
+            return `<tr class="${vai || f2 ? '' : 'com-erro'}"><td>${esc(l.nome)}</td><td class="num">${l.nota == null || Number.isNaN(l.nota) ? 'ilegível' : fmt(l.nota)}</td>
+              <td>${vai ? '<span class="status aberta">será lançada</span>' : f2 ? '<span class="status">faltou → 2ª chamada</span>' : '<span class="status vermelho">não será lançada</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
       <div class="secao"><button class="botao" id="salvar-importacao">Salvar ${r.lancar.length} notas${vermelhas.length ? ` e marcar ${vermelhas.length} pendências` : ''}</button>
         <div id="msg-importacao" class="aviso escondido"></div></div>`;
     $('#salvar-importacao').onclick = async () => {
