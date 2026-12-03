@@ -376,6 +376,26 @@
   .hist-tabela td { vertical-align: top; font-size: 13.5px; }
   .hist-mudou div { margin: 1px 0; } .hist-mudou b { font-weight: 600; color: var(--suave); }
   .acao-hist { font-weight: 700; } .acao-hist.criou { color: var(--verde); } .acao-hist.alterou { color: #9a6a00; } .acao-hist.apagou { color: var(--erro); }
+  .ol-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: #eef0ed; color: var(--texto); letter-spacing: .3px; }
+  .ol-chip.ol-matematica { background: #e7f1fb; color: #1d4f86; } .ol-chip.ol-fisica { background: #efedff; color: #4b3aa8; }
+  .ol-chip.ol-quimica { background: #f9ece7; color: #8a3b1c; } .ol-chip.ol-astronomia { background: #e8f0f4; color: #24526a; }
+  .ol-chip.ol-biologia, .ol-chip.ol-ciencias { background: #e5f4e4; color: #2b6a2a; } .ol-chip.ol-informatica { background: #f9eeda; color: #7a5310; }
+  .ol-item { display: flex; gap: 14px; align-items: flex-start; background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+  .ol-item.urgente { border-color: var(--alerta); }
+  .ol-dia { width: 46px; flex: none; text-align: center; line-height: 1.1; } .ol-dia strong { display: block; font-size: 20px; } .ol-dia span { font-size: 11px; color: var(--suave); text-transform: uppercase; }
+  .ol-info { flex: 1; min-width: 0; } .ol-titulo { font-weight: 600; margin: 3px 0 2px; } .ol-info small { color: var(--suave); }
+  .ol-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ol-tipo { font-size: 12px; color: var(--suave); font-weight: 600; } .ol-tipo.t-inscricao { color: #1d4f86; } .ol-tipo.t-prova { color: #8a3b1c; } .ol-tipo.t-resultado_fase, .ol-tipo.t-resultado_final { color: #2b6a2a; }
+  .ol-novo { font-size: 11px; font-weight: 700; color: #fff; background: var(--verde); border-radius: 99px; padding: 0 7px; margin-left: 4px; } .ol-novo.urg { background: var(--alerta); }
+  .ol-passadas summary { cursor: pointer; color: var(--suave); margin: 14px 0 8px; } .ol-passadas .ol-item { opacity: .7; }
+  .ol-quadros { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .ol-aluno { padding: 8px 0; border-top: 1px solid var(--borda); } .ol-aluno:first-of-type { border-top: 0; }
+  .ol-res-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ol-res { font-size: 12px; border: 1px solid var(--borda); border-radius: 99px; padding: 2px 9px; background: var(--fundo); }
+  .ol-res[data-ol-res] { cursor: pointer; }
+  .ol-res.r-ouro { background: #fbf3d6; border-color: #e6cf73; } .ol-res.r-prata { background: #f0f1f3; border-color: #c4c8ce; }
+  .ol-res.r-bronze { background: #f6e9df; border-color: #d9b08c; } .ol-res.r-mencao { background: #efedff; border-color: #c9c2f2; }
+  .ol-res.r-classificado { background: #e5f4e4; border-color: #b6dbb4; }
   .pop-just { position: fixed; z-index: 60; width: 270px; background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,20,.18); padding: 12px; }
   .pop-just h4 { margin: 0 0 2px; font-size: 14px; } .pop-just p { margin: 0 0 8px; font-size: 12px; color: var(--suave); }
   .pop-just .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -674,6 +694,7 @@
         <button data-pagina="ocorrencias" id="nav-ocorrencias" class="escondido">Ocorrências</button>
         <button data-pagina="professores" id="nav-professores" class="escondido">Professores</button>
         <button data-pagina="bolsas" id="nav-bolsas" class="escondido">Bolsas</button>
+        <button data-pagina="olimpiadas" id="nav-olimpiadas" class="escondido">Olimpíadas</button>
         <button data-pagina="equipe" id="nav-equipe" class="escondido">Painel admin</button>
       </nav>
       <div class="usuario"><strong id="nome-usuario"></strong><span id="papel-usuario"></span></div>
@@ -747,6 +768,7 @@ const MODULOS = [
   { id: 'professores', nome: 'Professores', desc: 'cadastro dos professores' },
   { id: 'registros', nome: 'Registro de aulas e faltas (professores)', desc: 'aviso de atraso no registro de aulas e faltas dos professores; editar = atualizar datas e lançar faltas' },
   { id: 'bolsas', nome: 'Bolsas', desc: 'classificação para bolsas' },
+  { id: 'olimpiadas', nome: 'Painel olímpico', desc: 'agenda das olimpíadas e histórico olímpico dos alunos; editar = lançar, importar e confirmar resultados' },
 ];
 // padrão de cada papel (igual ao do banco: permissoes_padrao)
 const PERM_PADRAO = (() => {
@@ -756,7 +778,7 @@ const PERM_PADRAO = (() => {
   return {
     admin: todos('editar'),
     coordenacao: t({ turmas: 'editar', busca: 'ver', notas: 'editar', comparativos: 'editar', desempenho: 'ver', horarios: 'editar',
-      frequencia: 'editar', atestados: 'editar', ocorrencias: 'editar', professores: 'editar' }),
+      frequencia: 'editar', atestados: 'editar', ocorrencias: 'editar', professores: 'editar', olimpiadas: 'editar' }),
     professor: t(leitura), consulta: t(leitura),
     psicologia: t({ turmas: 'ver', ocorrencias: 'ver', atendimento: 'editar' }),
     pendente: todos('nenhum'),
@@ -967,7 +989,7 @@ function podePagina(pagina) {
   return permite(MODULO_PAGINA[pagina] || pagina);
 }
 function primeiraPagina() {
-  return ['inicio', 'turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'busca', 'professores', 'bolsas', 'equipe']
+  return ['inicio', 'turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'busca', 'professores', 'bolsas', 'olimpiadas', 'equipe']
     .find(podePagina) || 'turmas';
 }
 
@@ -1006,7 +1028,7 @@ function irPara(pagina, extra, modo) {
   if ($('#menu-atual')) $('#menu-atual').textContent = abaAtual ? abaAtual.textContent.trim() : 'Menu';
   fecharMenu();
   ({ inicio: paginaInicio, turmas: paginaTurmas, turma: paginaTurma, busca: paginaBusca, equipe: paginaEquipe,
-     notas: paginaNotas, ciclo: paginaCiclo, planilha: paginaPlanilha, professores: paginaProfessores, ocorrencias: paginaOcorrencias, comparativos: paginaComparativos, desempenho: paginaDesempenho, horarios: paginaHorarios, frequencia: paginaFrequencia, bolsas: paginaBolsas, atestados: paginaAtestados })[pagina](extra);
+     notas: paginaNotas, ciclo: paginaCiclo, planilha: paginaPlanilha, professores: paginaProfessores, ocorrencias: paginaOcorrencias, comparativos: paginaComparativos, desempenho: paginaDesempenho, horarios: paginaHorarios, frequencia: paginaFrequencia, bolsas: paginaBolsas, atestados: paginaAtestados, olimpiadas: paginaOlimpiadas })[pagina](extra);
 }
 
 window.addEventListener('popstate', (e) => {
@@ -1415,6 +1437,7 @@ async function abrirFicha(id, aba) {
       ${permite('desempenho') ? '<button class="botao leve" id="ver-desempenho">Desempenho</button>' : ''}</div>`)}
     ${matriculaHtml}
     <div class="secao"><h3>Frequência</h3>${htmlFrequenciaAluno(freq, faltasDatas)}</div>
+    <div id="ficha-olimp"></div>
     <div class="secao"><h3>Contato</h3><div class="campos">
       ${campo('Telefone', telefone(a.telefone))}${campo('E-mail', a.email)}
       ${a.data_nascimento !== undefined ? campo('Data de nascimento', data(a.data_nascimento)) : ''}
@@ -1434,6 +1457,7 @@ async function abrirFicha(id, aba) {
       ${a.observacao ? `<div class="secao"><h3>Observação</h3><div>${esc(a.observacao)}</div></div>` : ''}
     ` : `<div class="secao"><p class="subtitulo" style="margin:0">Documentos, endereço e responsável ficam visíveis só para a coordenação.</p></div>`}`;
   $('#ficha .fechar').onclick = fecharFicha;
+  htmlOlimpiadasAluno(id).then(h => { if (h && $('#ficha-olimp')) $('#ficha-olimp').outerHTML = h; }).catch(() => {});
   if ($('#ver-boletim')) $('#ver-boletim').onclick = async () => { await carregarCortes(); mostrarBoletim(a, notasAluno || [], topo, id, freq, faltasDatas); };
   if ($('#editar-aluno')) $('#editar-aluno').onclick = () => mostrarEdicao(id, a, responsaveis, matricula, topo);
   const abrirOcorrencias = () => mostrarOcorrencias({ a, basico, ocorrencias, atendimentos, topo, id, responsaveis, nomeTurmaAluno: turma?.nome || '' });
@@ -2233,6 +2257,314 @@ function fecharFicha() {
 $('#fundo-ficha').onclick = (e) => { if (e.target.id === 'fundo-ficha') fecharFicha(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFicha(); });
 
+// =====================================================================
+// PAINEL OLÍMPICO: agenda das olimpíadas e histórico olímpico dos alunos
+// =====================================================================
+const ESCOLA_OLIMPIADAS = 'CETI GOVERNADOR DIRCEU MENDES ARCOVERDE';
+const RESULTADOS_OLIMP = [
+  ['ouro', 'Medalha de ouro', '🥇'], ['prata', 'Medalha de prata', '🥈'], ['bronze', 'Medalha de bronze', '🥉'],
+  ['mencao', 'Menção honrosa', '🎖'], ['classificado', 'Classificado p/ próxima fase', '➜'], ['participou', 'Participou', '·'],
+  ['nao_classificado', 'Não classificado', '–']];
+const rotuloResultado = (r) => (RESULTADOS_OLIMP.find(x => x[0] === r) || [r, r])[1];
+const iconeResultado = (r) => (RESULTADOS_OLIMP.find(x => x[0] === r) || [r, r, ''])[2];
+const TIPOS_AGENDA = { lancamento: 'Lançamento / edital', inscricao: 'Inscrições', prova: 'Prova', resultado_fase: 'Resultado da fase', resultado_final: 'Resultado final', outro: 'Aviso' };
+const FASES_OLIMP = ['1ª fase', '2ª fase', '3ª fase', 'Fase final', 'Única'];
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const nomeBusca = (s) => semAcento(String(s || '')).replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+async function carregarOlimpiadas() {
+  const [ol, ag, rs, vr] = await Promise.all([
+    db.from('olimpiadas').select('*').order('sigla'),
+    db.from('olimpiada_agenda').select('*').order('data_inicio', { nullsFirst: false }),
+    db.from('olimpiada_resultados').select('*').order('ano', { ascending: false }),
+    db.from('olimpiada_varreduras').select('*').order('feita_em', { ascending: false }).limit(1)]);
+  const erro = [ol, ag, rs].find(r => r.error)?.error;
+  return { erro, olimpiadas: ol.data || [], agenda: ag.data || [], resultados: rs.data || [], varredura: vr.data?.[0] };
+}
+
+async function paginaOlimpiadas(aba) {
+  aba = aba || estado.abaOlimp || 'agenda';
+  estado.abaOlimp = aba;
+  $('#conteudo').innerHTML = '<div class="carregando">Carregando o painel olímpico…</div>';
+  const D = await carregarOlimpiadas();
+  if (D.erro) { $('#conteudo').innerHTML = `<div class="aviso erro">Não foi possível carregar: ${esc(D.erro.message)}</div>`; return; }
+  const ed = permite('olimpiadas', 'editar');
+  const pend = D.resultados.filter(r => !r.confirmado).length;
+  const abas = [['agenda', 'Agenda'], ['resultados', 'Resultados'], ...(ed ? [['confirmar', 'Para confirmar']] : []), ['cadastro', 'Olimpíadas']];
+  $('#conteudo').innerHTML = `
+    <div class="barra"><h1 style="margin:0">Painel olímpico</h1><span class="espaco"></span>
+      ${ed ? '<button class="botao leve" id="ol-importar">Importar lista de resultado</button><button class="botao" id="ol-lancar">+ Lançar resultado</button>' : ''}</div>
+    <div class="alternar" style="margin:12px 0 18px;width:fit-content">${abas.map(([id, n]) =>
+      `<button data-aba-ol="${id}" class="${id === aba ? 'ativa' : ''}">${n}${id === 'confirmar' && pend ? ` <span class="balao-oc">${pend}</span>` : ''}</button>`).join('')}</div>
+    <div id="ol-corpo"></div>`;
+  document.querySelectorAll('[data-aba-ol]').forEach(b => b.onclick = () => paginaOlimpiadas(b.dataset.abaOl));
+  if ($('#ol-lancar')) $('#ol-lancar').onclick = () => formResultadoOlimp(D, null);
+  if ($('#ol-importar')) $('#ol-importar').onclick = () => importarListaOlimp(D);
+  ({ agenda: olAgenda, resultados: olResultados, confirmar: olConfirmar, cadastro: olCadastro }[aba] || olAgenda)(D, ed);
+}
+const siglaDe = (D, id) => D.olimpiadas.find(o => o.id === id)?.sigla || '?';
+const chipOlimp = (D, id) => { const o = D.olimpiadas.find(x => x.id === id);
+  return `<span class="ol-chip ol-${esc(semAcento(o?.area || 'outra').toLowerCase().replace(/[^a-z]/g, ''))}" title="${esc(o?.nome || '')}">${esc(o?.sigla || '?')}</span>`; };
+
+// ---------- agenda (feed) ----------
+function olAgenda(D, ed) {
+  const hoje = hojeLocal(), f = estado.filtroAgenda ||= { ol: '' };
+  const fim = (a) => a.data_fim || a.data_inicio;
+  const recente = (a) => Date.now() - new Date(a.atualizado_em) < 3 * 864e5;
+  const lista = D.agenda.filter(a => !f.ol || String(a.olimpiada_id) === f.ol);
+  const proximas = lista.filter(a => !fim(a) || fim(a) >= hoje).sort((a, b) => (a.data_inicio || '9999').localeCompare(b.data_inicio || '9999'));
+  const passadas = lista.filter(a => fim(a) && fim(a) < hoje).sort((a, b) => fim(b).localeCompare(fim(a)));
+  const dia = (d) => d ? `<strong>${d.slice(8, 10)}</strong><span>${MESES_CURTOS[Number(d.slice(5, 7)) - 1]}</span>` : '<strong>?</strong><span>a definir</span>';
+  const item = (a) => {
+    const periodo = a.data_inicio && a.data_fim && a.data_fim !== a.data_inicio ? `de ${data(a.data_inicio)} a ${data(a.data_fim)}` : a.data_inicio ? data(a.data_inicio) : 'data a definir';
+    const urg = a.tipo === 'inscricao' && a.data_fim && a.data_fim >= hoje && (new Date(a.data_fim) - new Date(hoje)) / 864e5 <= 7;
+    return `<div class="ol-item ${urg ? 'urgente' : ''}">
+      <div class="ol-dia">${dia(a.data_inicio)}</div>
+      <div class="ol-info"><div>${chipOlimp(D, a.olimpiada_id)} <span class="ol-tipo t-${a.tipo}">${TIPOS_AGENDA[a.tipo]}${a.fase ? ' · ' + esc(a.fase) : ''}</span>
+        ${recente(a) ? '<span class="ol-novo">novo</span>' : ''}${urg ? '<span class="ol-novo urg">inscrições acabam em breve</span>' : ''}</div>
+        <div class="ol-titulo">${esc(a.titulo)}</div>
+        <small>${periodo}${a.detalhe ? ' · ' + esc(a.detalhe) : ''}</small></div>
+      <div class="ol-acoes">${a.link ? `<a class="botao leve pequeno" href="${esc(a.link)}" target="_blank" rel="noopener">Abrir portal</a>` : ''}
+        ${ed ? `<button class="botao leve pequeno" data-ag-editar="${a.id}">Editar</button>` : ''}</div></div>`;
+  };
+  $('#ol-corpo').innerHTML = `
+    <div class="barra" style="margin-bottom:10px">
+      <select id="ag-f-ol"><option value="">Todas as olimpíadas</option>${D.olimpiadas.map(o => `<option value="${o.id}" ${String(o.id) === f.ol ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select>
+      <span class="subtitulo" style="margin:0">${D.varredura ? `Portais conferidos ${new Date(D.varredura.feita_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${D.varredura.resumo ? ' — ' + esc(D.varredura.resumo) : ''}` : 'Os portais ainda não foram conferidos automaticamente.'}</span>
+      <span class="espaco"></span>${ed ? '<button class="botao leve pequeno" id="ag-nova">+ Data</button>' : ''}</div>
+    ${proximas.length ? proximas.map(item).join('') : '<p class="subtitulo">Nenhuma data marcada daqui para frente.</p>'}
+    ${passadas.length ? `<details class="ol-passadas"><summary>Já passaram (${passadas.length})</summary>${passadas.map(item).join('')}</details>` : ''}`;
+  $('#ag-f-ol').onchange = (e) => { f.ol = e.target.value; olAgenda(D, ed); };
+  if ($('#ag-nova')) $('#ag-nova').onclick = () => formAgendaOlimp(D, null);
+  document.querySelectorAll('[data-ag-editar]').forEach(b => b.onclick = () => formAgendaOlimp(D, D.agenda.find(a => a.id === Number(b.dataset.agEditar))));
+}
+function formAgendaOlimp(D, a) {
+  const novo = !a; a = a || { ano: new Date().getFullYear(), tipo: 'inscricao', fase: '', titulo: '' };
+  const erro = modalForm(novo ? 'Nova data' : 'Editar data', 'Agenda das olimpíadas', `
+    <div><label>Olimpíada</label><select id="ag-ol">${D.olimpiadas.map(o => `<option value="${o.id}" ${o.id === a.olimpiada_id ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select></div>
+    <div><label>Ano</label><input type="number" id="ag-ano" value="${a.ano}"></div>
+    <div><label>Tipo</label><select id="ag-tipo">${Object.entries(TIPOS_AGENDA).map(([k, v]) => `<option value="${k}" ${k === a.tipo ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label>Fase</label><input type="text" id="ag-fase" list="ag-fases" value="${esc(a.fase)}" placeholder="(vazio = geral)"><datalist id="ag-fases">${FASES_OLIMP.map(x => `<option value="${x}">`).join('')}</datalist></div>
+    <div class="largo"><label>Título</label><input type="text" id="ag-titulo" value="${esc(a.titulo)}" placeholder="Ex.: Inscrições da OBF 2027"></div>
+    <div><label>Data (início)</label><input type="date" id="ag-ini" value="${esc(a.data_inicio || '')}"></div>
+    <div><label>Até (fim)</label><input type="date" id="ag-fim" value="${esc(a.data_fim || '')}"></div>
+    <div class="largo"><label>Link</label><input type="text" id="ag-link" value="${esc(a.link || '')}"></div>`, novo);
+  $('#form-salvar').onclick = async () => {
+    const reg = { olimpiada_id: Number($('#ag-ol').value), ano: Number($('#ag-ano').value), tipo: $('#ag-tipo').value, fase: $('#ag-fase').value.trim(),
+      titulo: $('#ag-titulo').value.trim(), data_inicio: $('#ag-ini').value || null, data_fim: $('#ag-fim').value || null, link: $('#ag-link').value.trim() || null, atualizado_em: new Date().toISOString() };
+    if (!reg.titulo) return erro('Escreva o título.');
+    const { error } = novo ? await db.from('olimpiada_agenda').insert(reg) : await db.from('olimpiada_agenda').update(reg).eq('id', a.id);
+    if (error) return erro(/duplicate|unique/i.test(error.message) ? 'Já existe essa data (mesma olimpíada, ano, tipo e fase). Edite a que já está lá.' : 'Não foi possível salvar: ' + error.message);
+    fecharFicha(); paginaOlimpiadas('agenda');
+  };
+  if (!novo) ligarApagar('olimpiada_agenda', a.id, () => paginaOlimpiadas('agenda'), erro);
+}
+
+// ---------- resultados (histórico dos alunos e das turmas) ----------
+function olResultados(D, ed) {
+  const f = estado.filtroResOl ||= { ano: '', ol: '', turma: '', nome: '' };
+  const anos = [...new Set(D.resultados.map(r => r.ano))].sort((a, b) => b - a);
+  const turmaDoAluno = (id) => estado.matriculas.find(m => m.aluno_id === id && m.situacao === 'ativo')?.turma_id;
+  const desenhar = () => {
+    const busca = nomeBusca(f.nome);
+    const vis = D.resultados.filter(r => r.confirmado && (!f.ano || String(r.ano) === f.ano) && (!f.ol || String(r.olimpiada_id) === f.ol)
+      && (!f.turma || String(turmaDoAluno(r.aluno_id) ?? r.turma_id) === f.turma) && (!busca || nomeBusca(estado.alunos.get(r.aluno_id)?.nome).includes(busca)));
+    const conta = (lista, k) => lista.filter(r => r.resultado === k).length;
+    const linhaQuadro = (rot, lista) => `<tr><td>${rot}</td>${['ouro', 'prata', 'bronze', 'mencao', 'classificado'].map(k => `<td class="num">${conta(lista, k) || ''}</td>`).join('')}<td class="num">${new Set(lista.map(r => r.aluno_id)).size}</td></tr>`;
+    const porOl = D.olimpiadas.map(o => [o, vis.filter(r => r.olimpiada_id === o.id)]).filter(x => x[1].length);
+    const porTurma = estado.turmas.map(t => [t, vis.filter(r => (turmaDoAluno(r.aluno_id) ?? r.turma_id) === t.id)]).filter(x => x[1].length);
+    const porAluno = new Map(); vis.forEach(r => (porAluno.get(r.aluno_id) || porAluno.set(r.aluno_id, []).get(r.aluno_id)).push(r));
+    const cab = '<thead><tr><th></th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th><th class="num">Menção</th><th class="num">Classif.</th><th class="num">Alunos</th></tr></thead>';
+    $('#ol-res').innerHTML = !vis.length ? '<p class="subtitulo">Nenhum resultado com esses filtros. Use "Importar lista de resultado" ou "+ Lançar resultado".</p>' : `
+      <div class="ol-quadros">
+        <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l)).join('')}</tbody></table></div></div>
+        <div class="cartao"><h3 style="margin-top:0">Por turma</h3><div class="rolavel"><table>${cab}<tbody>${porTurma.map(([t, l]) => linhaQuadro(esc(t.nome), l)).join('')}</tbody></table></div></div></div>
+      <div class="cartao"><h3 style="margin-top:0">Alunos (${porAluno.size})</h3>
+        ${[...porAluno.entries()].sort((a, b) => (estado.alunos.get(a[0])?.nome || '').localeCompare(estado.alunos.get(b[0])?.nome || '')).map(([id, rs]) => `
+          <div class="ol-aluno"><button class="botao leve pequeno" data-ol-aluno="${id}">${esc(estado.alunos.get(id)?.nome || 'Aluno ' + id)}</button>
+            <span class="vazio">${esc(nomeTurma(turmaDoAluno(id) ?? rs[0].turma_id))}</span>
+            <div class="ol-res-lista">${rs.sort((a, b) => b.ano - a.ano).map(r => `<span class="ol-res r-${r.resultado}" ${ed ? `data-ol-res="${r.id}" title="Clique para editar"` : ''}>${iconeResultado(r.resultado)} ${esc(siglaDe(D, r.olimpiada_id))} ${r.ano} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`).join('')}</div>`;
+    document.querySelectorAll('[data-ol-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.olAluno)));
+    document.querySelectorAll('[data-ol-res]').forEach(b => b.onclick = () => formResultadoOlimp(D, D.resultados.find(r => r.id === Number(b.dataset.olRes))));
+  };
+  $('#ol-corpo').innerHTML = `
+    <div class="barra" style="margin-bottom:12px">
+      <select id="rs-ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${String(a) === f.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>
+      <select id="rs-ol"><option value="">Todas as olimpíadas</option>${D.olimpiadas.map(o => `<option value="${o.id}" ${String(o.id) === f.ol ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select>
+      <select id="rs-turma"><option value="">Todas as turmas</option>${estado.turmas.map(t => `<option value="${t.id}" ${String(t.id) === f.turma ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
+      <input type="search" id="rs-nome" placeholder="Buscar aluno" value="${esc(f.nome)}" style="max-width:220px">
+      <span class="espaco"></span><button class="botao leve pequeno" id="rs-imprimir">Imprimir</button></div>
+    <div id="ol-res"></div>`;
+  ['ano', 'ol', 'turma'].forEach(k => $('#rs-' + k).onchange = (e) => { f[k] = e.target.value; desenhar(); });
+  $('#rs-nome').oninput = (e) => { f.nome = e.target.value; desenhar(); };
+  $('#rs-imprimir').onclick = () => { $('#impressao').innerHTML = `<div class="imp-folha"><h1 style="font-size:16pt;margin:0 0 6px">Histórico olímpico</h1>
+      <p class="imp-sub">${esc([f.ano || 'Todos os anos', f.ol ? siglaDe(D, Number(f.ol)) : 'Todas as olimpíadas', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].join(' · '))}</p>${$('#ol-res').innerHTML}</div>`;
+    window.print(); };
+  desenhar();
+}
+function formResultadoOlimp(D, r) {
+  const novo = !r;
+  r = r || { ano: new Date().getFullYear(), fase: '1ª fase', resultado: 'classificado' };
+  const ativos = (tid) => alunosAtivosDaTurma(tid);
+  const erro = modalForm(novo ? 'Lançar resultado' : 'Editar resultado', novo ? 'Marque os alunos' : esc(estado.alunos.get(r.aluno_id)?.nome || ''), `
+    <div><label>Olimpíada</label><select id="rs-f-ol">${D.olimpiadas.filter(o => o.ativa || o.id === r.olimpiada_id).map(o => `<option value="${o.id}" ${o.id === r.olimpiada_id ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select></div>
+    <div><label>Ano</label><input type="number" id="rs-f-ano" value="${r.ano}"></div>
+    <div><label>Fase</label><input type="text" id="rs-f-fase" list="rs-fases" value="${esc(r.fase)}"><datalist id="rs-fases">${FASES_OLIMP.map(x => `<option value="${x}">`).join('')}</datalist></div>
+    <div><label>Nível</label><input type="text" id="rs-f-nivel" value="${esc(r.nivel || '')}" placeholder="Ex.: Nível 3"></div>
+    <div><label>Resultado</label><select id="rs-f-res">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === r.resultado ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label>Pontuação (opcional)</label><input type="text" id="rs-f-pts" inputmode="decimal" value="${r.pontuacao ?? ''}"></div>
+    ${novo ? `<div class="largo"><label>Turma</label><select id="rs-f-turma">${estado.turmas.map(t => `<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</select>
+      <div id="rs-f-alunos" class="fr-lista-manual" style="margin-top:8px"></div></div>` : ''}
+    <div class="largo"><label>Observação</label><input type="text" id="rs-f-obs" value="${esc(r.observacao || '')}"></div>`, novo);
+  if (novo) {
+    const lista = () => { $('#rs-f-alunos').innerHTML = ativos(Number($('#rs-f-turma').value)).map(id => `<label><input type="checkbox" value="${id}"> ${esc(estado.alunos.get(id)?.nome || '')}</label>`).join(''); };
+    $('#rs-f-turma').onchange = lista; lista();
+  }
+  $('#form-salvar').onclick = async () => {
+    const base = { olimpiada_id: Number($('#rs-f-ol').value), ano: Number($('#rs-f-ano').value), fase: $('#rs-f-fase').value.trim() || '1ª fase',
+      nivel: $('#rs-f-nivel').value.trim() || null, resultado: $('#rs-f-res').value, observacao: $('#rs-f-obs').value.trim() || null,
+      pontuacao: $('#rs-f-pts').value.trim() ? Number($('#rs-f-pts').value.replace(',', '.')) : null };
+    if (base.pontuacao != null && Number.isNaN(base.pontuacao)) return erro('Pontuação inválida.');
+    let error;
+    if (novo) {
+      const ids = [...document.querySelectorAll('#rs-f-alunos input:checked')].map(c => Number(c.value));
+      if (!ids.length) return erro('Marque pelo menos um aluno.');
+      ({ error } = await db.from('olimpiada_resultados').upsert(ids.map(id => ({ ...base, aluno_id: id, turma_id: Number($('#rs-f-turma').value), origem: 'manual', confirmado: true })),
+        { onConflict: 'olimpiada_id,ano,fase,aluno_id' }));
+    } else ({ error } = await db.from('olimpiada_resultados').update({ ...base, confirmado: true }).eq('id', r.id));
+    if (error) return erro('Não foi possível salvar: ' + error.message);
+    fecharFicha(); paginaOlimpiadas(estado.abaOlimp);
+  };
+  if (!novo) ligarApagar('olimpiada_resultados', r.id, () => paginaOlimpiadas(estado.abaOlimp), erro);
+}
+
+// ---------- para confirmar (achados sozinhos) ----------
+function olConfirmar(D) {
+  const pend = D.resultados.filter(r => !r.confirmado);
+  $('#ol-corpo').innerHTML = !pend.length ? '<p class="subtitulo">Nada para confirmar. Quando a conferência diária dos portais achar um aluno nosso numa lista, ele aparece aqui.</p>' : `
+    <p class="subtitulo" style="margin-top:0">Alunos achados nas listas oficiais. Confira se é mesmo o nosso aluno (o nome e a escola encontrados aparecem embaixo) e confirme.</p>
+    <div class="barra" style="margin-bottom:10px"><button class="botao pequeno" id="cf-todos">Confirmar todos (${pend.length})</button></div>
+    <div class="rolavel"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Olimpíada</th><th>Resultado</th><th>Encontrado</th><th></th></tr></thead><tbody>
+    ${pend.map(r => `<tr><td>${esc(estado.alunos.get(r.aluno_id)?.nome || 'Aluno ' + r.aluno_id)}</td><td>${esc(nomeTurma(r.turma_id))}</td>
+      <td>${chipOlimp(D, r.olimpiada_id)} ${r.ano} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''}</td>
+      <td>${iconeResultado(r.resultado)} ${rotuloResultado(r.resultado)}</td>
+      <td><small>${esc(r.observacao || '')}${r.fonte ? ` <a href="${esc(r.fonte)}" target="_blank" rel="noopener">fonte</a>` : ''}</small></td>
+      <td style="white-space:nowrap"><button class="botao pequeno" data-cf-ok="${r.id}">Confirmar</button> <button class="botao leve pequeno" data-cf-nao="${r.id}">Não é</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+  const acao = async (fn) => { const { error } = await fn(); if (error) return alert('Não foi possível: ' + error.message); paginaOlimpiadas('confirmar'); };
+  document.querySelectorAll('[data-cf-ok]').forEach(b => b.onclick = () => acao(() => db.from('olimpiada_resultados').update({ confirmado: true }).eq('id', Number(b.dataset.cfOk))));
+  document.querySelectorAll('[data-cf-nao]').forEach(b => b.onclick = () => acao(() => db.from('olimpiada_resultados').delete().eq('id', Number(b.dataset.cfNao))));
+  if ($('#cf-todos')) $('#cf-todos').onclick = () => acao(() => db.from('olimpiada_resultados').update({ confirmado: true }).in('id', pend.map(r => r.id)));
+}
+
+// ---------- cadastro das olimpíadas ----------
+function olCadastro(D, ed) {
+  $('#ol-corpo').innerHTML = `
+    ${ed ? '<div class="barra" style="margin-bottom:10px"><button class="botao leve pequeno" id="cad-nova">+ Cadastrar olimpíada</button></div>' : ''}
+    <div class="rolavel"><table><thead><tr><th>Sigla</th><th>Nome</th><th>Área</th><th>Portal</th><th>Acompanhar</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>
+    ${D.olimpiadas.map(o => `<tr class="${o.ativa ? '' : 'linha-apagada'}"><td>${chipOlimp(D, o.id)}</td><td>${esc(o.nome)}</td><td>${esc(o.area || '—')}</td>
+      <td>${o.site ? `<a href="${esc(o.site)}" target="_blank" rel="noopener">${esc(o.site.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : '<span class="vazio">a descobrir</span>'}</td>
+      <td>${o.ativa ? 'sim' : 'não'}</td>${ed ? `<td><button class="botao leve pequeno" data-cad="${o.id}">Editar</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
+    <p class="subtitulo">A conferência diária visita o portal de cada olimpíada marcada para acompanhar. Se o portal estiver vazio, ela procura o site oficial sozinha.</p>`;
+  const form = (o) => {
+    const novo = !o; o = o || { ativa: true };
+    const erro = modalForm(novo ? 'Cadastrar olimpíada' : 'Editar olimpíada', '', `
+      <div><label>Sigla</label><input type="text" id="cd-sigla" value="${esc(o.sigla || '')}" placeholder="Ex.: OBF"></div>
+      <div><label>Área</label><input type="text" id="cd-area" value="${esc(o.area || '')}" placeholder="Ex.: Física"></div>
+      <div class="largo"><label>Nome completo</label><input type="text" id="cd-nome" value="${esc(o.nome || '')}"></div>
+      <div class="largo"><label>Portal oficial</label><input type="text" id="cd-site" value="${esc(o.site || '')}" placeholder="https://…"></div>
+      <label class="marcar"><input type="checkbox" id="cd-ativa" ${o.ativa ? 'checked' : ''}> Acompanhar (aparece na agenda e na conferência diária)</label>`, novo);
+    $('#form-salvar').onclick = async () => {
+      const reg = { sigla: $('#cd-sigla').value.trim().toUpperCase(), nome: $('#cd-nome').value.trim(), area: $('#cd-area').value.trim() || null,
+        site: $('#cd-site').value.trim() || null, ativa: $('#cd-ativa').checked };
+      if (!reg.sigla || !reg.nome) return erro('Preencha a sigla e o nome.');
+      const { error } = novo ? await db.from('olimpiadas').insert(reg) : await db.from('olimpiadas').update(reg).eq('id', o.id);
+      if (error) return erro(/duplicate|unique/i.test(error.message) ? 'Já existe uma olimpíada com essa sigla.' : 'Não foi possível salvar: ' + error.message);
+      fecharFicha(); paginaOlimpiadas('cadastro');
+    };
+    if (!novo) ligarApagar('olimpiadas', o.id, () => paginaOlimpiadas('cadastro'), erro);
+  };
+  if ($('#cad-nova')) $('#cad-nova').onclick = () => form(null);
+  document.querySelectorAll('[data-cad]').forEach(b => b.onclick = () => form(D.olimpiadas.find(o => o.id === Number(b.dataset.cad))));
+}
+
+// ---------- importar lista oficial: acha os nossos alunos sozinho ----------
+// Procura o nome completo de cada aluno ativo no texto da lista (sem acentos). Se a linha trouxer
+// OURO / PRATA / BRONZE / MENÇÃO, o resultado vem dela; senão vale o resultado escolhido.
+function acharAlunosNaLista(linhas, padrao) {
+  const norm = linhas.map(l => ({ orig: l, n: ' ' + nomeBusca(l) + ' ' }));
+  const achados = [];
+  for (const m of estado.matriculas.filter(m => m.situacao === 'ativo')) {
+    const nome = nomeBusca(estado.alunos.get(m.aluno_id)?.nome);
+    if (!nome || nome.split(' ').length < 2) continue;
+    const l = norm.find(x => x.n.includes(' ' + nome + ' '));
+    if (!l) continue;
+    const res = /\bOURO\b/.test(l.n) ? 'ouro' : /\bPRATA\b/.test(l.n) ? 'prata' : /\bBRONZE\b/.test(l.n) ? 'bronze' : /\bMENCAO\b/.test(l.n) ? 'mencao' : padrao;
+    achados.push({ aluno_id: m.aluno_id, turma_id: m.turma_id, linha: l.orig, resultado: res, escola: /ARCOVERDE|DIRCEU/.test(l.n) });
+  }
+  return achados;
+}
+async function linhasDoArquivo(arq) {
+  if (/\.pdf$/i.test(arq.name)) return lerLinhasPdf(arq);
+  await carregarScript(XLSX_URL);
+  const wb = XLSX.read(await arq.arrayBuffer());
+  return wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).map(r => r.join('  ')));
+}
+function importarListaOlimp(D) {
+  const erro = modalForm('Importar lista de resultado', 'O sistema acha os nossos alunos sozinho', `
+    <div><label>Olimpíada</label><select id="im-ol">${D.olimpiadas.filter(o => o.ativa).map(o => `<option value="${o.id}">${esc(o.sigla)}</option>`).join('')}</select></div>
+    <div><label>Ano</label><input type="number" id="im-ano" value="${new Date().getFullYear()}"></div>
+    <div><label>Fase</label><input type="text" id="im-fase" list="im-fases" value="1ª fase"><datalist id="im-fases">${FASES_OLIMP.map(x => `<option value="${x}">`).join('')}</datalist></div>
+    <div><label>A lista é de</label><select id="im-res">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === 'classificado' ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="largo"><label>Arquivo da lista (PDF, Excel ou CSV do site oficial)</label><input type="file" id="im-arq" accept=".pdf,.xlsx,.xls,.csv"></div>
+    <div class="largo"><label>…ou cole o texto da lista</label><textarea id="im-texto" rows="4" placeholder="Copie a lista do site e cole aqui"></textarea></div>
+    <p class="subtitulo largo" style="margin:0">Se a linha do aluno disser OURO, PRATA, BRONZE ou MENÇÃO, o sistema usa isso; senão usa o que você escolheu em "A lista é de".</p>
+    <div class="largo" id="im-previa"></div>`, true);
+  $('#form-salvar').textContent = 'Procurar nossos alunos';
+  let achados = null;
+  $('#form-salvar').onclick = async (e) => {
+    if (!achados) {
+      const arq = $('#im-arq').files[0], texto = $('#im-texto').value;
+      if (!arq && !texto.trim()) return erro('Escolha o arquivo ou cole o texto da lista.');
+      e.target.disabled = true; e.target.textContent = 'Procurando…';
+      try {
+        const linhas = arq ? await linhasDoArquivo(arq) : texto.split(/\r?\n/);
+        achados = acharAlunosNaLista(linhas, $('#im-res').value);
+      } catch (err) { e.target.disabled = false; e.target.textContent = 'Procurar nossos alunos'; return erro('Não consegui ler o arquivo: ' + err.message); }
+      e.target.disabled = false;
+      if (!achados.length) { achados = null; e.target.textContent = 'Procurar nossos alunos'; return erro('Nenhum aluno nosso foi encontrado nessa lista.'); }
+      $('#msg-form').classList.add('escondido');
+      $('#im-previa').innerHTML = `<div class="aviso">${achados.length} ${achados.length === 1 ? 'aluno encontrado' : 'alunos encontrados'}. Desmarque quem não for nosso.</div>
+        <div class="rolavel"><table><thead><tr><th></th><th>Aluno</th><th>Turma</th><th>Resultado</th><th>Linha da lista</th></tr></thead><tbody>
+        ${achados.map((a, i) => `<tr><td><input type="checkbox" data-im="${i}" checked></td><td>${esc(estado.alunos.get(a.aluno_id)?.nome)}</td><td>${esc(nomeTurma(a.turma_id))}</td>
+          <td><select data-im-res="${i}">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === a.resultado ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+          <td><small>${esc(a.linha.slice(0, 140))}${a.escola ? '' : ' <span class="status vermelho" title="A escola não aparece nessa linha: confira se é homônimo">confira</span>'}</small></td></tr>`).join('')}</tbody></table></div>`;
+      e.target.textContent = 'Salvar no histórico';
+      return;
+    }
+    const base = { olimpiada_id: Number($('#im-ol').value), ano: Number($('#im-ano').value), fase: $('#im-fase').value.trim() || '1ª fase' };
+    const linhas = achados.map((a, i) => ({ a, i })).filter(x => document.querySelector(`[data-im="${x.i}"]`).checked)
+      .map(({ a, i }) => ({ ...base, aluno_id: a.aluno_id, turma_id: a.turma_id, resultado: document.querySelector(`[data-im-res="${i}"]`).value,
+        origem: 'importacao', confirmado: true, observacao: a.linha.slice(0, 200) }));
+    if (!linhas.length) return erro('Nenhum aluno marcado.');
+    e.target.disabled = true;
+    const { error } = await db.from('olimpiada_resultados').upsert(linhas, { onConflict: 'olimpiada_id,ano,fase,aluno_id' });
+    if (error) { e.target.disabled = false; return erro('Não foi possível salvar: ' + error.message); }
+    fecharFicha(); estado.filtroResOl = { ano: String(base.ano), ol: String(base.olimpiada_id), turma: '', nome: '' }; paginaOlimpiadas('resultados');
+  };
+}
+
+// histórico olímpico na ficha do aluno
+async function htmlOlimpiadasAluno(id) {
+  if (!permite('olimpiadas')) return '';
+  const [{ data: rs }, { data: ol }] = await Promise.all([
+    db.from('olimpiada_resultados').select('*').eq('aluno_id', id).eq('confirmado', true).order('ano', { ascending: false }),
+    db.from('olimpiadas').select('id, sigla')]);
+  if (!rs?.length) return '';
+  const sig = (oid) => (ol || []).find(o => o.id === oid)?.sigla || '?';
+  return `<div class="secao"><h3>Olimpíadas</h3><div class="ol-res-lista">${rs.map(r => `<span class="ol-res r-${r.resultado}">${iconeResultado(r.resultado)} ${esc(sig(r.olimpiada_id))} ${r.ano} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`;
+}
+
 // ---------- Equipe (só administrador) ----------
 // =====================================================================
 // PAINEL ADMINISTRATIVO: usuários, permissões por módulo e histórico de alterações
@@ -2261,7 +2593,7 @@ const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 
   'equipe', 'professores', 'ciclos', 'ciclo_nms', 'planilhas', 'questoes', 'notas_questao', 'segunda_chamada', 'sem_multiplicador',
   'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
   'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
-  'faltas_professores', 'avisos_familia', 'copias_seguranca', 'historico'];
+  'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'copias_seguranca', 'historico'];
 // tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
 const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
   sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
