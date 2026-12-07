@@ -249,6 +249,8 @@
   .alternar { display: flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
   .alternar button { border: 0; background: var(--branco); padding: 8px 14px; color: var(--suave); }
   .alternar button.ativa { background: var(--verde); color: #fff; }
+  .ol-ano-ficha { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; margin: 0 0 8px; }
+  .ol-ano-ficha strong { padding-top: 4px; }
 
   /* ---------- Carômetro ---------- */
   .carometro { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
@@ -396,6 +398,10 @@
   .ol-res.r-ouro { background: #fbf3d6; border-color: #e6cf73; } .ol-res.r-prata { background: #f0f1f3; border-color: #c4c8ce; }
   .ol-res.r-bronze { background: #f6e9df; border-color: #d9b08c; } .ol-res.r-mencao { background: #efedff; border-color: #c9c2f2; }
   .ol-res.r-classificado { background: #e5f4e4; border-color: #b6dbb4; }
+  .ol-res.r-ouro, .ol-res.r-prata, .ol-res.r-bronze, .ol-res.r-mencao { font-size: 13px; font-weight: 600; padding: 3px 11px; }
+  .ol-secundario .ol-res, .ol-res.ol-sec { font-size: 11px; background: var(--fundo); border-color: var(--borda); color: var(--suave); padding: 1px 8px; }
+  .ol-cartao-class { opacity: .92; } .ol-cartao-class h3 { font-size: 15px; color: var(--suave); }
+  .ol-cartao-class .ol-aluno { padding: 5px 0; } .ol-cartao-class .ol-aluno .botao { font-size: 12px; }
   .pop-just { position: fixed; z-index: 60; width: 270px; background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,20,.18); padding: 12px; }
   .pop-just h4 { margin: 0 0 2px; font-size: 14px; } .pop-just p { margin: 0 0 8px; font-size: 12px; color: var(--suave); }
   .pop-just .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -2270,6 +2276,11 @@ const RESULTADOS_OLIMP = [
   ['nao_classificado', 'Não classificado', '–']];
 const rotuloResultado = (r) => (RESULTADOS_OLIMP.find(x => x[0] === r) || [r, r])[1];
 const iconeResultado = (r) => (RESULTADOS_OLIMP.find(x => x[0] === r) || [r, r, ''])[2];
+// medalhas (ouro, prata, bronze, menção) vêm primeiro; classificações e participações depois, com menos destaque
+const MEDALHAS_OLIMP = ['ouro', 'prata', 'bronze', 'mencao'];
+const ehMedalha = (r) => MEDALHAS_OLIMP.includes(r.resultado);
+const ordemResultado = (r) => { const i = RESULTADOS_OLIMP.findIndex(x => x[0] === r.resultado); return i < 0 ? 99 : i; };
+const ordenarResultados = (rs) => [...rs].sort((a, b) => ordemResultado(a) - ordemResultado(b) || b.ano - a.ano || (a.fase || '').localeCompare(b.fase || ''));
 const TIPOS_AGENDA = { lancamento: 'Lançamento / edital', inscricao: 'Inscrições', prova: 'Prova', resultado_fase: 'Resultado da fase', resultado_final: 'Resultado final', outro: 'Aviso' };
 const FASES_OLIMP = ['1ª fase', '2ª fase', '3ª fase', 'Fase final', 'Única'];
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -2285,6 +2296,9 @@ async function carregarOlimpiadas() {
   return { erro, olimpiadas: ol.data || [], agenda: ag.data || [], resultados: rs.data || [], varredura: vr.data?.[0] };
 }
 
+// ano do painel: cada ano fica separado (o histórico dos anos anteriores continua guardado)
+const anoOlimp = () => estado.anoOlimp ?? String(new Date().getFullYear());
+const anoNovoOlimp = () => Number(anoOlimp()) || new Date().getFullYear();
 async function paginaOlimpiadas(aba) {
   aba = aba || estado.abaOlimp || 'agenda';
   estado.abaOlimp = aba;
@@ -2294,13 +2308,21 @@ async function paginaOlimpiadas(aba) {
   const ed = permite('olimpiadas', 'editar');
   const pend = D.resultados.filter(r => !r.confirmado).length;
   const abas = [['agenda', 'Agenda'], ['resultados', 'Resultados'], ...(ed ? [['confirmar', 'Para confirmar']] : []), ['cadastro', 'Olimpíadas']];
+  const atual = new Date().getFullYear();
+  const anos = [...new Set([atual, ...D.resultados.map(r => r.ano), ...D.agenda.map(a => a.ano)].filter(Boolean).map(Number))].sort((a, b) => b - a);
+  if (estado.anoOlimp && estado.anoOlimp !== '' && !anos.includes(Number(estado.anoOlimp))) estado.anoOlimp = String(atual);
   $('#conteudo').innerHTML = `
     <div class="barra"><h1 style="margin:0">Painel olímpico</h1><span class="espaco"></span>
       ${ed ? '<button class="botao leve" id="ol-importar">Importar lista de resultado</button><button class="botao" id="ol-lancar">+ Lançar resultado</button>' : ''}</div>
-    <div class="alternar" style="margin:12px 0 18px;width:fit-content">${abas.map(([id, n]) =>
-      `<button data-aba-ol="${id}" class="${id === aba ? 'ativa' : ''}">${n}${id === 'confirmar' && pend ? ` <span class="balao-oc">${pend}</span>` : ''}</button>`).join('')}</div>
+    <div class="barra" style="margin:12px 0 18px;flex-wrap:wrap;gap:10px">
+      <div class="alternar" style="width:fit-content">${abas.map(([id, n]) =>
+        `<button data-aba-ol="${id}" class="${id === aba ? 'ativa' : ''}">${n}${id === 'confirmar' && pend ? ` <span class="balao-oc">${pend}</span>` : ''}</button>`).join('')}</div>
+      ${aba === 'cadastro' ? '' : `<span class="espaco"></span><span class="subtitulo" style="margin:0">Ano</span>
+      <div class="alternar" style="width:fit-content">${anos.map(a => `<button data-ano-ol="${a}" class="${String(a) === anoOlimp() ? 'ativa' : ''}">${a}</button>`).join('')}
+        <button data-ano-ol="" class="${anoOlimp() === '' ? 'ativa' : ''}">Todos</button></div>`}</div>
     <div id="ol-corpo"></div>`;
   document.querySelectorAll('[data-aba-ol]').forEach(b => b.onclick = () => paginaOlimpiadas(b.dataset.abaOl));
+  document.querySelectorAll('[data-ano-ol]').forEach(b => b.onclick = () => { estado.anoOlimp = b.dataset.anoOl; paginaOlimpiadas(aba); });
   if ($('#ol-lancar')) $('#ol-lancar').onclick = () => formResultadoOlimp(D, null);
   if ($('#ol-importar')) $('#ol-importar').onclick = () => importarListaOlimp(D);
   ({ agenda: olAgenda, resultados: olResultados, confirmar: olConfirmar, cadastro: olCadastro }[aba] || olAgenda)(D, ed);
@@ -2314,7 +2336,8 @@ function olAgenda(D, ed) {
   const hoje = hojeLocal(), f = estado.filtroAgenda ||= { ol: '' };
   const fim = (a) => a.data_fim || a.data_inicio;
   const recente = (a) => Date.now() - new Date(a.atualizado_em) < 3 * 864e5;
-  const lista = D.agenda.filter(a => !f.ol || String(a.olimpiada_id) === f.ol);
+  const ano = anoOlimp();
+  const lista = D.agenda.filter(a => (!f.ol || String(a.olimpiada_id) === f.ol) && (!ano || String(a.ano) === ano));
   const proximas = lista.filter(a => !fim(a) || fim(a) >= hoje).sort((a, b) => (a.data_inicio || '9999').localeCompare(b.data_inicio || '9999'));
   const passadas = lista.filter(a => fim(a) && fim(a) < hoje).sort((a, b) => fim(b).localeCompare(fim(a)));
   const dia = (d) => d ? `<strong>${d.slice(8, 10)}</strong><span>${MESES_CURTOS[Number(d.slice(5, 7)) - 1]}</span>` : '<strong>?</strong><span>a definir</span>';
@@ -2335,14 +2358,14 @@ function olAgenda(D, ed) {
       <select id="ag-f-ol"><option value="">Todas as olimpíadas</option>${D.olimpiadas.map(o => `<option value="${o.id}" ${String(o.id) === f.ol ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select>
       <span class="subtitulo" style="margin:0">${D.varredura ? `Portais conferidos ${new Date(D.varredura.feita_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${D.varredura.resumo ? ' — ' + esc(D.varredura.resumo) : ''}` : 'Os portais ainda não foram conferidos automaticamente.'}</span>
       <span class="espaco"></span>${ed ? '<button class="botao leve pequeno" id="ag-nova">+ Data</button>' : ''}</div>
-    ${proximas.length ? proximas.map(item).join('') : '<p class="subtitulo">Nenhuma data marcada daqui para frente.</p>'}
+    ${proximas.length ? proximas.map(item).join('') : `<p class="subtitulo">Nenhuma data marcada daqui para frente${ano ? ` em ${ano}` : ''}.</p>`}
     ${passadas.length ? `<details class="ol-passadas"><summary>Já passaram (${passadas.length})</summary>${passadas.map(item).join('')}</details>` : ''}`;
   $('#ag-f-ol').onchange = (e) => { f.ol = e.target.value; olAgenda(D, ed); };
   if ($('#ag-nova')) $('#ag-nova').onclick = () => formAgendaOlimp(D, null);
   document.querySelectorAll('[data-ag-editar]').forEach(b => b.onclick = () => formAgendaOlimp(D, D.agenda.find(a => a.id === Number(b.dataset.agEditar))));
 }
 function formAgendaOlimp(D, a) {
-  const novo = !a; a = a || { ano: new Date().getFullYear(), tipo: 'inscricao', fase: '', titulo: '' };
+  const novo = !a; a = a || { ano: anoNovoOlimp(), tipo: 'inscricao', fase: '', titulo: '' };
   const erro = modalForm(novo ? 'Nova data' : 'Editar data', 'Agenda das olimpíadas', `
     <div><label>Olimpíada</label><select id="ag-ol">${D.olimpiadas.map(o => `<option value="${o.id}" ${o.id === a.olimpiada_id ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select></div>
     <div><label>Ano</label><input type="number" id="ag-ano" value="${a.ano}"></div>
@@ -2365,8 +2388,8 @@ function formAgendaOlimp(D, a) {
 
 // ---------- resultados (histórico dos alunos e das turmas) ----------
 function olResultados(D, ed) {
-  const f = estado.filtroResOl ||= { ano: '', ol: '', turma: '', nome: '' };
-  const anos = [...new Set(D.resultados.map(r => r.ano))].sort((a, b) => b - a);
+  const f = estado.filtroResOl ||= { ol: '', turma: '', nome: '' };
+  f.ano = anoOlimp();
   const turmaDoAluno = (id) => estado.matriculas.find(m => m.aluno_id === id && m.situacao === 'ativo')?.turma_id;
   const desenhar = () => {
     const busca = nomeBusca(f.nome);
@@ -2382,23 +2405,33 @@ function olResultados(D, ed) {
       <div class="ol-quadros">
         <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l)).join('')}</tbody></table></div></div>
         <div class="cartao"><h3 style="margin-top:0">Por turma</h3><div class="rolavel"><table>${cab}<tbody>${porTurma.map(([t, l]) => linhaQuadro(esc(t.nome), l)).join('')}</tbody></table></div></div></div>
-      <div class="cartao"><h3 style="margin-top:0">Alunos (${porAluno.size})</h3>
-        ${[...porAluno.entries()].sort((a, b) => (estado.alunos.get(a[0])?.nome || '').localeCompare(estado.alunos.get(b[0])?.nome || '')).map(([id, rs]) => `
-          <div class="ol-aluno"><button class="botao leve pequeno" data-ol-aluno="${id}">${esc(estado.alunos.get(id)?.nome || 'Aluno ' + id)}</button>
+      ${(() => {
+        const chip = (r) => `<span class="ol-res r-${r.resultado}" ${ed ? `data-ol-res="${r.id}" title="Clique para editar"` : ''}>${iconeResultado(r.resultado)} ${esc(siglaDe(D, r.olimpiada_id))} ${f.ano ? '' : r.ano + ' '}· ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`;
+        const pontos = (rs) => MEDALHAS_OLIMP.map(k => rs.filter(r => r.resultado === k).length);
+        const nome = (id) => estado.alunos.get(id)?.nome || 'Aluno ' + id;
+        const linha = (id, rs) => { const med = ordenarResultados(rs.filter(ehMedalha)), cls = ordenarResultados(rs.filter(r => !ehMedalha(r)));
+          return `<div class="ol-aluno"><button class="botao leve pequeno" data-ol-aluno="${id}">${esc(nome(id))}</button>
             <span class="vazio">${esc(nomeTurma(turmaDoAluno(id) ?? rs[0].turma_id))}</span>
-            <div class="ol-res-lista">${rs.sort((a, b) => b.ano - a.ano).map(r => `<span class="ol-res r-${r.resultado}" ${ed ? `data-ol-res="${r.id}" title="Clique para editar"` : ''}>${iconeResultado(r.resultado)} ${esc(siglaDe(D, r.olimpiada_id))} ${r.ano} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`).join('')}</div>`;
+            ${med.length ? `<div class="ol-res-lista">${med.map(chip).join('')}</div>` : ''}
+            ${cls.length ? `<div class="ol-res-lista ol-secundario">${cls.map(chip).join('')}</div>` : ''}</div>`; };
+        const todos = [...porAluno.entries()];
+        const comMedalha = todos.filter(([, rs]) => rs.some(ehMedalha))
+          .sort((a, b) => { const pa = pontos(a[1]), pb = pontos(b[1]); for (let k = 0; k < pa.length; k++) if (pb[k] !== pa[k]) return pb[k] - pa[k]; return nome(a[0]).localeCompare(nome(b[0])); });
+        const soClass = todos.filter(([, rs]) => !rs.some(ehMedalha)).sort((a, b) => nome(a[0]).localeCompare(nome(b[0])));
+        return `${comMedalha.length ? `<div class="cartao"><h3 style="margin-top:0">🏅 Medalhistas (${comMedalha.length})</h3>${comMedalha.map(([id, rs]) => linha(id, rs)).join('')}</div>` : ''}
+          ${soClass.length ? `<div class="cartao ol-cartao-class"><h3 style="margin-top:0">Classificações e participações (${soClass.length} ${soClass.length === 1 ? 'aluno' : 'alunos'})</h3>${soClass.map(([id, rs]) => linha(id, rs)).join('')}</div>` : ''}`;
+      })()}`;
     document.querySelectorAll('[data-ol-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.olAluno)));
     document.querySelectorAll('[data-ol-res]').forEach(b => b.onclick = () => formResultadoOlimp(D, D.resultados.find(r => r.id === Number(b.dataset.olRes))));
   };
   $('#ol-corpo').innerHTML = `
     <div class="barra" style="margin-bottom:12px">
-      <select id="rs-ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${String(a) === f.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>
       <select id="rs-ol"><option value="">Todas as olimpíadas</option>${D.olimpiadas.map(o => `<option value="${o.id}" ${String(o.id) === f.ol ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select>
       <select id="rs-turma"><option value="">Todas as turmas</option>${estado.turmas.map(t => `<option value="${t.id}" ${String(t.id) === f.turma ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
       <input type="search" id="rs-nome" placeholder="Buscar aluno" value="${esc(f.nome)}" style="max-width:220px">
       <span class="espaco"></span><button class="botao leve pequeno" id="rs-imprimir">Imprimir</button></div>
     <div id="ol-res"></div>`;
-  ['ano', 'ol', 'turma'].forEach(k => $('#rs-' + k).onchange = (e) => { f[k] = e.target.value; desenhar(); });
+  ['ol', 'turma'].forEach(k => $('#rs-' + k).onchange = (e) => { f[k] = e.target.value; desenhar(); });
   $('#rs-nome').oninput = (e) => { f.nome = e.target.value; desenhar(); };
   $('#rs-imprimir').onclick = () => { $('#impressao').innerHTML = `<div class="imp-folha"><h1 style="font-size:16pt;margin:0 0 6px">Histórico olímpico</h1>
       <p class="imp-sub">${esc([f.ano || 'Todos os anos', f.ol ? siglaDe(D, Number(f.ol)) : 'Todas as olimpíadas', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].join(' · '))}</p>${$('#ol-res').innerHTML}</div>`;
@@ -2407,7 +2440,7 @@ function olResultados(D, ed) {
 }
 function formResultadoOlimp(D, r) {
   const novo = !r;
-  r = r || { ano: new Date().getFullYear(), fase: '1ª fase', resultado: 'classificado' };
+  r = r || { ano: anoNovoOlimp(), fase: '1ª fase', resultado: 'classificado' };
   const ativos = (tid) => alunosAtivosDaTurma(tid);
   const erro = modalForm(novo ? 'Lançar resultado' : 'Editar resultado', novo ? 'Marque os alunos' : esc(estado.alunos.get(r.aluno_id)?.nome || ''), `
     <div><label>Olimpíada</label><select id="rs-f-ol">${D.olimpiadas.filter(o => o.ativa || o.id === r.olimpiada_id).map(o => `<option value="${o.id}" ${o.id === r.olimpiada_id ? 'selected' : ''}>${esc(o.sigla)}</option>`).join('')}</select></div>
@@ -2516,7 +2549,7 @@ async function linhasDoArquivo(arq) {
 function importarListaOlimp(D) {
   const erro = modalForm('Importar lista de resultado', 'O sistema acha os nossos alunos sozinho', `
     <div><label>Olimpíada</label><select id="im-ol">${D.olimpiadas.filter(o => o.ativa).map(o => `<option value="${o.id}">${esc(o.sigla)}</option>`).join('')}</select></div>
-    <div><label>Ano</label><input type="number" id="im-ano" value="${new Date().getFullYear()}"></div>
+    <div><label>Ano</label><input type="number" id="im-ano" value="${anoNovoOlimp()}"></div>
     <div><label>Fase</label><input type="text" id="im-fase" list="im-fases" value="1ª fase"><datalist id="im-fases">${FASES_OLIMP.map(x => `<option value="${x}">`).join('')}</datalist></div>
     <div><label>A lista é de</label><select id="im-res">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === 'classificado' ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="largo"><label>Arquivo da lista (PDF, Excel ou CSV do site oficial)</label><input type="file" id="im-arq" accept=".pdf,.xlsx,.xls,.csv"></div>
@@ -2565,7 +2598,8 @@ async function htmlOlimpiadasAluno(id) {
     db.from('olimpiadas').select('id, sigla')]);
   if (!rs?.length) return '';
   const sig = (oid) => (ol || []).find(o => o.id === oid)?.sigla || '?';
-  return `<div class="secao"><h3>Olimpíadas</h3><div class="ol-res-lista">${rs.map(r => `<span class="ol-res r-${r.resultado}">${iconeResultado(r.resultado)} ${esc(sig(r.olimpiada_id))} ${r.ano} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`;
+  const anos = [...new Set(rs.map(r => r.ano))].sort((a, b) => b - a);
+  return `<div class="secao"><h3>Olimpíadas</h3>${anos.map(a => `<div class="ol-ano-ficha"><strong>${a}</strong><div class="ol-res-lista">${ordenarResultados(rs.filter(r => r.ano === a)).map(r => `<span class="ol-res r-${r.resultado}${ehMedalha(r) ? '' : ' ol-sec'}">${iconeResultado(r.resultado)} ${esc(sig(r.olimpiada_id))} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`).join('')}</div>`;
 }
 
 // ---------- Equipe (só administrador) ----------
