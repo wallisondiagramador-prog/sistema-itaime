@@ -1075,7 +1075,6 @@ function paginaTurmas() {
       ${editaAlunos() ? `<button class="botao leve" id="importar-alunos">Importar alunos (Excel)</button>
       <button class="botao" id="novo-aluno">+ Novo aluno</button>` : ''}</div>
     <p class="subtitulo">${ativos} alunos matriculados. Clique numa turma para ver o carômetro.</p>
-    ${avisoRegistrosHtml()}
     <div class="grade-turmas">
       ${estado.turmas.map(t => `
         <button class="turma ${cont(t.id) ? '' : 'vazia'}" data-turma="${t.id}">
