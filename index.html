@@ -526,6 +526,8 @@
   .fr-card { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--fundo); border: 1px solid var(--borda); border-left: 5px solid #c9d1cc;
     border-radius: 10px; padding: 12px 14px; color: var(--texto); }
   .fr-card.feita { background: var(--verde-claro); border-left-color: var(--verde); }
+  .fr-card.semaula { background: #f3f3f1; border-left-color: #9aa39e; color: #555; }
+  .fr-sem { font-weight: 600; color: #6b726e; }
   .fr-card:hover { border-color: var(--verde); }
   .fr-card strong { font-size: 16px; }
   .fr-card small { color: var(--suave); font-size: 12px; }
@@ -725,6 +727,8 @@
 const SUPABASE_URL = 'https://xryueflxtsmphqevdoir.supabase.co';
 const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_tMp35-YZV9F0KmQnd_DVQg_P2tHLJGU';
 const ANO_LETIVO = 2026;
+// frequência conta por ano do calendário: em 1º de janeiro começa do zero (o ano anterior fica guardado)
+const anoFreq = () => Number(hojeLocal().slice(0, 4));
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
 // Modo "Ver como" (simulação do administrador): nada é gravado, apagado ou enviado.
@@ -1384,8 +1388,8 @@ async function abrirFicha(id, aba) {
   const [{ data: notasAluno }, { data: movs }, { data: freq }, { data: faltasAluno }] = await Promise.all([
     veNotas() ? db.from('historico_notas').select('ciclo_id, ciclo, nm, materia, turma_id, nota_real, nota_multiplicada').eq('aluno_id', id).order('ciclo_id').order('nm') : Promise.resolve({ data: null }),
     db.from('movimentacoes').select('*').eq('aluno_id', id).order('feito_em'),
-    db.from('frequencia_resumo').select('*').eq('aluno_id', id).eq('ano_letivo', ANO_LETIVO).maybeSingle(),
-    db.from('frequencia_detalhe').select('data').eq('aluno_id', id).eq('ano_letivo', ANO_LETIVO).eq('faltou', true).order('data'),
+    db.from('frequencia_resumo').select('*').eq('aluno_id', id).eq('ano_letivo', anoFreq()).maybeSingle(),
+    db.from('frequencia_detalhe').select('data').eq('aluno_id', id).eq('ano_letivo', anoFreq()).eq('faltou', true).order('data'),
   ]);
   const faltasDatas = (faltasAluno || []).map(x => x.data);
   const textoMov = (x) => ({
@@ -4944,9 +4948,20 @@ async function editarChamada(turmaId, dia) {
   const atestadosDia = await atestadosDoDia(dia);
   $('#ficha').innerHTML = `
     <div class="modal-topo"><div><h2>${esc(nomeTurma(turmaId))} · ${esc(data(dia))}</h2>
-      <span class="etiqueta">${ch ? (ch.origem === 'manual' ? 'chamada lançada à mão' : `lida da folha nº ${ch.folha_id ?? '—'}`) : 'sem chamada neste dia'}</span>
+      <span class="etiqueta">${ch?.sem_aula ? 'não teve aula' : ch ? (ch.origem === 'manual' ? 'chamada lançada à mão' : `lida da folha nº ${ch.folha_id ?? '—'}`) : 'sem chamada neste dia'}</span>
       ${ch?.registrado_por ? `<div><small class="vazio">por ${esc(ch.registrado_por)}</small></div>` : ''}</div>
       <button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="secao fr-teve-aula">
+      ${ch?.sem_aula ? `<div class="aviso">Marcado como <strong>não teve aula</strong>${ch.motivo_sem_aula ? ` (${esc(ch.motivo_sem_aula)})` : ''}: este dia não conta na frequência.
+        Se teve aula, use o botão abaixo ou lance a chamada e salve.</div>
+        <div class="linha-acao"><button class="botao leve" id="ch-teve-aula">Teve aula (voltar a contar)</button></div>`
+      : `<div class="linha-acao" style="margin:0"><span class="subtitulo" style="margin:0">A turma não teve aula neste dia (feriado, evento, prova externa…)?</span>
+        <button class="botao leve" id="ch-sem-aula">Não teve aula</button></div>
+        <div id="ch-sem-caixa" class="escondido"><label for="ch-sem-motivo">Motivo (opcional)</label>
+          <div class="linha-acao" style="margin:4px 0 0"><input type="text" id="ch-sem-motivo" placeholder="Ex.: feriado, simulado externo" style="flex:1">
+          <button class="botao" id="ch-sem-ok">Confirmar: não teve aula</button></div>
+          <p class="subtitulo" style="margin:6px 0 0">O dia sai da conta de presença e faltas de todos os alunos da turma. Nada é apagado.</p></div>`}
+    </div>
     <div class="secao">
       <p class="subtitulo" style="margin:0 0 10px">Marque quem <strong>faltou</strong>.</p>
       <div class="fr-lista-manual" id="ch-lista"></div>
@@ -4974,6 +4989,15 @@ async function editarChamada(turmaId, dia) {
   desenharLista();
   const erro = (m) => { $('#msg-ch').textContent = m; $('#msg-ch').classList.remove('escondido'); };
   const depois = () => { fecharFicha(); paginaFrequencia(); };
+  const semAula = async (btn, sem, motivo) => {
+    btn.disabled = true;
+    const { error } = await db.rpc('marcar_sem_aula', { p_turmas: [turmaId], p_data: dia, p_sem: sem, p_motivo: motivo || null });
+    if (error) { btn.disabled = false; return erro('Não foi possível salvar: ' + error.message); }
+    depois();
+  };
+  if ($('#ch-sem-aula')) $('#ch-sem-aula').onclick = () => { $('#ch-sem-caixa').classList.remove('escondido'); $('#ch-sem-aula').classList.add('escondido'); $('#ch-sem-motivo').focus(); };
+  if ($('#ch-sem-ok')) $('#ch-sem-ok').onclick = (e) => semAula(e.target, true, $('#ch-sem-motivo').value.trim());
+  if ($('#ch-teve-aula')) $('#ch-teve-aula').onclick = (e) => semAula(e.target, false);
   if ($('#ch-foto')) $('#ch-foto').onclick = async () => {
     const { data: u, error } = await db.storage.from('frequencia').createSignedUrl(ch.foto, 600);
     if (error || !u?.signedUrl) return erro('Não consegui abrir a imagem da folha.');
@@ -4988,7 +5012,7 @@ async function editarChamada(turmaId, dia) {
     if (!lista.length) return erro('Esta turma não tem alunos ativos.');
     e.target.disabled = true;
     const faltas = lista.filter(x => x.faltou).map(x => x.id);
-    const { data: chId, error } = await db.rpc('salvar_chamada', { p_turma: turmaId, p_data: dia, p_ano: ch?.ano_letivo || ANO_LETIVO, p_alunos: lista.map(x => x.id),
+    const { data: chId, error } = await db.rpc('salvar_chamada', { p_turma: turmaId, p_data: dia, p_ano: Number(dia.slice(0, 4)), p_alunos: lista.map(x => x.id),
       p_faltas: faltas, p_origem: ch?.origem || 'manual', p_folha: ch?.folha_id ?? null, p_foto: null });
     if (error) { e.target.disabled = false; return erro('Não foi possível salvar: ' + error.message); }
     const ej = await gravarJustificativas(chId, lista.filter(x => !x.faltou && (x.just || null) !== (x.justAntes || null)).map(x => [x.id, x.just]));
@@ -5004,9 +5028,9 @@ async function paginaFrequencia(extra) {
   const F = estado.freq || (estado.freq = { dia: hojeLocal(), turma: '', mes: hojeLocal().slice(0, 7) });
   $('#conteudo').innerHTML = '<div class="carregando">Carregando frequência…</div>';
   const [ch, det, res] = await Promise.all([
-    db.from('chamadas').select('id, turma_id, data, origem').eq('data', F.dia),
+    db.from('chamadas').select('id, turma_id, data, origem, sem_aula, motivo_sem_aula').eq('data', F.dia),
     db.from('frequencia_detalhe').select('turma_id, aluno_id, faltou').eq('data', F.dia),
-    db.from('frequencia_resumo').select('*').eq('ano_letivo', ANO_LETIVO),
+    db.from('frequencia_resumo').select('*').eq('ano_letivo', anoFreq()),
   ]);
   const erro = ch.error || det.error || res.error;
   if (erro) return erroNaTela(erro);
@@ -5015,8 +5039,12 @@ async function paginaFrequencia(extra) {
   const ativos = new Map(estado.matriculas.filter(m => m.situacao === 'ativo').map(m => [m.aluno_id, m]));
   const alertas = [...estado.freqResumo.values()].filter(r => ativos.has(r.aluno_id) && emAlerta(r))
     .sort((a, b) => pctPresenca(a) - pctPresenca(b) || b.faltas_seguidas - a.faltas_seguidas);
-  const feitas = turmas.filter(t => (ch.data || []).some(c => c.turma_id === t.id)).length;
-  const meses = Array.from({ length: 12 }, (_, i) => `${ANO_LETIVO}-${String(i + 1).padStart(2, '0')}`);
+  const semAula = (ch.data || []).filter(c => c.sem_aula);
+  const feitas = turmas.filter(t => (ch.data || []).some(c => c.turma_id === t.id && !c.sem_aula)).length;
+  const nSem = turmas.filter(t => semAula.some(c => c.turma_id === t.id)).length;
+  const meses = [];
+  for (let a = Math.min(ANO_LETIVO, anoFreq()); a <= anoFreq(); a++) for (let i = 1; i <= 12; i++) meses.push(`${a}-${String(i).padStart(2, '0')}`);
+  if (!meses.includes(F.mes)) F.mes = hojeLocal().slice(0, 7);
   const nomeMes = (m) => new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   $('#conteudo').innerHTML = `
     <div class="barra"><h1>Frequência</h1><div class="espaco"></div>
@@ -5025,10 +5053,14 @@ async function paginaFrequencia(extra) {
     <p class="subtitulo">Imprima a folha do dia, a turma assina e quem faltou ganha um X; depois fotografe a folha com o celular.</p>
 
     <div class="fr-bloco"><div class="barra" style="margin:0 0 10px"><h2>Chamadas do dia</h2>
-      <input type="date" id="fr-dia" value="${F.dia}" style="max-width:190px"><span class="subtitulo" style="margin:0">${esc(diaSemana(F.dia))} · ${feitas} de ${turmas.length} feitas</span></div>
+      <input type="date" id="fr-dia" value="${F.dia}" style="max-width:190px"><span class="subtitulo" style="margin:0">${esc(diaSemana(F.dia))} · ${feitas} de ${turmas.length - nSem} feitas${nSem ? ` · ${nSem} sem aula` : ''}</span>
+      ${permite('frequencia', 'editar') ? `<div class="espaco"></div><button class="botao leve" id="fr-sem-aula">${nSem === turmas.length && turmas.length ? 'Voltar: teve aula' : 'Ninguém teve aula neste dia'}</button>` : ''}</div>
       <div class="fr-cards">${turmas.map(t => {
         const c = (ch.data || []).find(x => x.turma_id === t.id);
         const ls = (det.data || []).filter(x => x.turma_id === t.id), f = ls.filter(x => x.faltou).length;
+        if (c?.sem_aula) return `<button class="fr-card semaula" data-turma="${t.id}">
+          <strong>${esc(t.nome)}</strong><span class="fr-sem">Não teve aula</span>
+          <small>${esc(c.motivo_sem_aula || 'não conta na frequência')} · toque para mudar</small></button>`;
         return `<button class="fr-card ${c ? 'feita' : ''}" data-turma="${t.id}">
           <strong>${esc(t.nome)}</strong>
           ${c ? `<span class="fr-ok">✓ Chamada feita</span><span>${ls.length - f} presentes · <b>${f} ${f === 1 ? 'falta' : 'faltas'}</b></span>
@@ -5071,6 +5103,15 @@ async function paginaFrequencia(extra) {
   $('#fr-eventos').onclick = () => irPara('frequencia', 'eventos');
   ligarListaPorAula(F);
   $('#fr-dia').onchange = (e) => { if (e.target.value) { F.dia = e.target.value; paginaFrequencia(); } };
+  if ($('#fr-sem-aula')) $('#fr-sem-aula').onclick = async (e) => {
+    const voltar = nSem === turmas.length;
+    const motivo = voltar ? null : prompt(`Nenhuma turma teve aula em ${data(F.dia)}?\nEsse dia não vai contar na frequência de ninguém.\n\nMotivo (opcional, ex.: feriado, recesso):`, 'Feriado');
+    if (motivo === null && !voltar) return;
+    e.target.disabled = true;
+    const { error } = await db.rpc('marcar_sem_aula', { p_turmas: turmas.map(t => t.id), p_data: F.dia, p_sem: !voltar, p_motivo: motivo });
+    if (error) { e.target.disabled = false; return alert('Não foi possível salvar: ' + error.message); }
+    paginaFrequencia();
+  };
   document.querySelectorAll('.fr-card').forEach(b => b.onclick = () => permite('frequencia', 'editar') && editarChamada(Number(b.dataset.turma), F.dia));
   document.querySelectorAll('#conteudo [data-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.aluno)));
   let rel = null;
@@ -5141,6 +5182,7 @@ function situacaoNaAula(id, aula, ctx) {
     if (sa <= ini && (!ret || ret > ini)) return { cod: 'saiu', texto: `Saiu às ${sa}${ret ? ` (volta às ${ret})` : ''}` };
     if (sa > ini && sa < fim) return { cod: 'saiu', texto: `Sai às ${sa}, durante a aula` };
   }
+  if (ctx.chamada?.sem_aula) return { cod: 'sem', texto: 'Não teve aula' };
   if (!ctx.chamada) return { cod: 'sem', texto: 'Chamada do dia não lançada' };
   const f = ctx.freq.get(id);
   if (f === undefined) return { cod: 'sem', texto: 'Fora da chamada do dia' };
@@ -5150,7 +5192,7 @@ function situacaoNaAula(id, aula, ctx) {
 }
 async function montarListaPorAula(turmaId, dia, aula) {
   const [ch, atestados, saidas] = await Promise.all([
-    db.from('chamadas').select('id').eq('turma_id', turmaId).eq('data', dia).maybeSingle(),
+    db.from('chamadas').select('id, sem_aula, motivo_sem_aula').eq('turma_id', turmaId).eq('data', dia).maybeSingle(),
     atestadosDoDia(dia), saidasDoDia(dia)]);
   let freq = new Map(), just = new Map();
   if (ch.data) {
@@ -5166,7 +5208,7 @@ async function montarListaPorAula(turmaId, dia, aula) {
   }
   const linhas = alunosAtivosDaTurma(turmaId).map((id, i) => ({ id, num: i + 1, nome: estado.alunos.get(id)?.nome || '', ...situacaoNaAula(id, aula, ctx) }));
   const conta = (c) => linhas.filter(l => l.cod === c).length;
-  return { linhas, avisados, chamada: !!ch.data, conta: { presente: conta('presente'), falta: conta('falta'), atestado: conta('atestado'), saiu: conta('saiu'), sem: conta('sem') },
+  return { linhas, avisados, chamada: ch.data || null, conta: { presente: conta('presente'), falta: conta('falta'), atestado: conta('atestado'), saiu: conta('saiu'), sem: conta('sem') },
     geradoEm: new Date() };
 }
 function ligarListaPorAula(F) {
@@ -5189,7 +5231,7 @@ function ligarListaPorAula(F) {
     atual = await montarListaPorAula(Number($('#pa-turma').value), $('#pa-dia').value, aulaEscolhida());
     const c = atual.conta;
     $('#pa-lista').innerHTML = `
-      ${atual.chamada ? '' : '<div class="aviso">A chamada deste dia ainda não foi lançada: a lista mostra só atestados e saídas.</div>'}
+      ${atual.chamada?.sem_aula ? `<div class="aviso">Esta turma <strong>não teve aula</strong> neste dia${atual.chamada.motivo_sem_aula ? ` (${esc(atual.chamada.motivo_sem_aula)})` : ''}: o dia não conta na frequência.</div>` : atual.chamada ? '' : '<div class="aviso">A chamada deste dia ainda não foi lançada: a lista mostra só atestados e saídas.</div>'}
       <div class="tiles">
         <div class="tile"><span>Presentes</span><strong>${c.presente}</strong></div>
         <div class="tile ${c.falta ? 'ruim' : ''}"><span>Faltaram</span><strong>${c.falta}</strong></div>
@@ -5212,7 +5254,7 @@ function ligarListaPorAula(F) {
     $('#impressao').innerHTML = `<div class="imp-folha imp-pa ${atual.linhas.length > 38 ? 'muitos' : ''}"><div class="imp-pa-conteudo">
         <div class="imp-topo"><h1>LISTA DE FREQUÊNCIA DA AULA</h1><span>impresso em ${atual.geradoEm.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
         <p class="imp-sub"><strong>Turma:</strong> ${esc(turma)} · <strong>Data:</strong> ${esc(data(dia))} (${esc(diaSemana(dia))}) · <strong>Aula:</strong> ${esc(rot)}</p>
-        <p class="imp-sub">Presentes: <strong>${c.presente}</strong> · Faltaram: <strong>${c.falta}</strong> · Atestado/justificado: <strong>${c.atestado}</strong> · Saíram: <strong>${c.saiu}</strong>${atual.chamada ? '' : ' · <em>chamada do dia ainda não lançada</em>'}</p>
+        <p class="imp-sub">Presentes: <strong>${c.presente}</strong> · Faltaram: <strong>${c.falta}</strong> · Atestado/justificado: <strong>${c.atestado}</strong> · Saíram: <strong>${c.saiu}</strong>${atual.chamada?.sem_aula ? ' · <em>a turma não teve aula neste dia</em>' : atual.chamada ? '' : ' · <em>chamada do dia ainda não lançada</em>'}</p>
         <table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Situação</th><th style="width:30mm">Visto do professor</th></tr></thead>
         <tbody>${atual.linhas.map(l => `<tr><td class="n">${l.num}</td><td>${esc(l.nome)}</td><td class="${['falta', 'atestado', 'saiu'].includes(l.cod) || l.just ? 'imp-destaque' : ''}">${esc(l.texto)}</td><td></td></tr>`).join('')}</tbody></table>
         <p class="imp-rodape">Situação no momento da impressão: chamada do dia, atestados vigentes e autorizações de saída registradas pela coordenação.</p></div></div>
@@ -5388,7 +5430,7 @@ function htmlFrequenciaAluno(r, faltas) {
     ${faltas?.length ? `<p class="subtitulo" style="margin:8px 0 0">Faltou em: ${faltas.map(d => esc(data(d).slice(0, 5))).join(', ')}</p>` : ''}`;
 }
 const textoFrequenciaImpressa = (r) => !r || !Number(r.dias) ? '' :
-  `Frequência em ${ANO_LETIVO}: ${fmt(pctPresenca(r))}% de presença (${r.faltas} ${Number(r.faltas) === 1 ? 'falta' : 'faltas'} em ${r.dias} ${Number(r.dias) === 1 ? 'dia' : 'dias'} de aula)`;
+  `Frequência em ${anoFreq()}: ${fmt(pctPresenca(r))}% de presença (${r.faltas} ${Number(r.faltas) === 1 ? 'falta' : 'faltas'} em ${r.dias} ${Number(r.dias) === 1 ? 'dia' : 'dias'} de aula)`;
 
 // =====================================================================
 // BOLSAS (só administradores)
@@ -6419,7 +6461,7 @@ async function paginaInicio() {
   // cada consulta isolada: se uma falhar, o resto do painel aparece normalmente
   const seguro = (f) => { try { return Promise.resolve(f()).catch(e => ({ error: e })); } catch (e) { return Promise.resolve({ error: e }); } };
   const [res, cham, ocs, ocAbertas, reg, cad, ats, evs, sds, fps] = await Promise.all([
-    seguro(() => veFreq ? db.from('frequencia_resumo').select('*').eq('ano_letivo', ANO_LETIVO) : nada),
+    seguro(() => veFreq ? db.from('frequencia_resumo').select('*').eq('ano_letivo', anoFreq()) : nada),
     seguro(() => veFreq ? db.from('chamadas').select('turma_id').eq('data', hoje) : nada),
     seguro(() => veOc ? db.from('ocorrencias').select('id, aluno_id, data, titulo, descricao, tipo, resolvida').order('data', { ascending: false }).order('id', { ascending: false }).limit(8) : nada),
     seguro(() => veOc ? db.from('ocorrencias').select('id, tipo').eq('resolvida', false) : nada),
