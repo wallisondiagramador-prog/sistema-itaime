@@ -2402,14 +2402,14 @@ function olResultados(D, ed) {
     const vis = D.resultados.filter(r => r.confirmado && (!f.ano || String(r.ano) === f.ano) && (!f.ol || String(r.olimpiada_id) === f.ol)
       && (!f.turma || String(turmaDoAluno(r.aluno_id) ?? r.turma_id) === f.turma) && (!busca || nomeBusca(estado.alunos.get(r.aluno_id)?.nome).includes(busca)));
     const conta = (lista, k) => lista.filter(r => r.resultado === k).length;
-    const linhaQuadro = (rot, lista) => `<tr><td>${rot}</td>${['ouro', 'prata', 'bronze', 'mencao', 'classificado'].map(k => `<td class="num">${conta(lista, k) || ''}</td>`).join('')}<td class="num">${new Set(lista.map(r => r.aluno_id)).size}</td></tr>`;
+    const linhaQuadro = (rot, lista, olId) => `<tr><td>${rot}</td>${['ouro', 'prata', 'bronze', 'mencao', 'classificado'].map(k => `<td class="num">${conta(lista, k) || ''}</td>`).join('')}<td class="num">${new Set(lista.map(r => r.aluno_id)).size}</td>${olId ? `<td><button class="botao leve pequeno" data-ol-imp="${olId}" title="Imprimir o resultado desta olimpíada">Imprimir</button></td>` : ''}</tr>`;
     const porOl = D.olimpiadas.map(o => [o, vis.filter(r => r.olimpiada_id === o.id)]).filter(x => x[1].length);
     const porTurma = estado.turmas.map(t => [t, vis.filter(r => (turmaDoAluno(r.aluno_id) ?? r.turma_id) === t.id)]).filter(x => x[1].length);
     const porAluno = new Map(); vis.forEach(r => (porAluno.get(r.aluno_id) || porAluno.set(r.aluno_id, []).get(r.aluno_id)).push(r));
-    const cab = '<thead><tr><th></th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th><th class="num">Menção</th><th class="num">Classif.</th><th class="num">Alunos</th></tr></thead>';
+    const cab = '<thead><tr><th></th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th><th class="num">Menção</th><th class="num">Classif.</th><th class="num">Alunos</th><th></th></tr></thead>';
     $('#ol-res').innerHTML = !vis.length ? '<p class="subtitulo">Nenhum resultado com esses filtros. Use "Importar lista de resultado" ou "+ Lançar resultado".</p>' : `
       <div class="ol-quadros">
-        <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l)).join('')}</tbody></table></div></div>
+        <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l, o.id)).join('')}</tbody></table></div></div>
         <div class="cartao"><h3 style="margin-top:0">Por turma</h3><div class="rolavel"><table>${cab}<tbody>${porTurma.map(([t, l]) => linhaQuadro(esc(t.nome), l)).join('')}</tbody></table></div></div></div>
       ${(() => {
         const chip = (r) => `<span class="ol-res r-${r.resultado}" ${ed ? `data-ol-res="${r.id}" title="Clique para editar"` : ''}>${iconeResultado(r.resultado)} ${esc(siglaDe(D, r.olimpiada_id))} ${f.ano ? '' : r.ano + ' '}· ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`;
@@ -2428,6 +2428,10 @@ function olResultados(D, ed) {
           ${soClass.length ? `<div class="cartao ol-cartao-class"><h3 style="margin-top:0">Classificações e participações (${soClass.length} ${soClass.length === 1 ? 'aluno' : 'alunos'})</h3>${soClass.map(([id, rs]) => linha(id, rs)).join('')}</div>` : ''}`;
       })()}`;
     document.querySelectorAll('[data-ol-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.olAluno)));
+    document.querySelectorAll('[data-ol-imp]').forEach(b => b.onclick = () => { const o = D.olimpiadas.find(x => x.id === Number(b.dataset.olImp));
+      imprimirResultadoOlimp(D, vis.filter(r => r.olimpiada_id === o.id), `Resultado ${o.sigla}${f.ano ? ' ' + f.ano : ''}`,
+        [o.nome !== o.sigla ? o.nome : '', f.ano || 'Todos os anos', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].filter(Boolean).join(' · ')); });
+    estado.olVisiveis = vis;
     document.querySelectorAll('[data-ol-res]').forEach(b => b.onclick = () => formResultadoOlimp(D, D.resultados.find(r => r.id === Number(b.dataset.olRes))));
   };
   $('#ol-corpo').innerHTML = `
@@ -2439,10 +2443,33 @@ function olResultados(D, ed) {
     <div id="ol-res"></div>`;
   ['ol', 'turma'].forEach(k => $('#rs-' + k).onchange = (e) => { f[k] = e.target.value; desenhar(); });
   $('#rs-nome').oninput = (e) => { f.nome = e.target.value; desenhar(); };
-  $('#rs-imprimir').onclick = () => { $('#impressao').innerHTML = `<div class="imp-folha"><h1 style="font-size:16pt;margin:0 0 6px">Histórico olímpico</h1>
-      <p class="imp-sub">${esc([f.ano || 'Todos os anos', f.ol ? siglaDe(D, Number(f.ol)) : 'Todas as olimpíadas', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].join(' · '))}</p>${$('#ol-res').innerHTML}</div>`;
-    window.print(); };
+  $('#rs-imprimir').onclick = () => imprimirResultadoOlimp(D, estado.olVisiveis || [],
+    f.ol ? `Resultado ${siglaDe(D, Number(f.ol))}${f.ano ? ' ' + f.ano : ''}` : `Resultados olímpicos${f.ano ? ' ' + f.ano : ''}`,
+    [f.ano || 'Todos os anos', f.ol ? (D.olimpiadas.find(o => o.id === Number(f.ol))?.nome || '') : 'Todas as olimpíadas', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].filter(Boolean).join(' · '));
   desenhar();
+}
+// folha impressa do resultado de uma olimpíada (ou de todas, no filtro atual): medalhistas primeiro, depois classificados
+function imprimirResultadoOlimp(D, lista, titulo, sub) {
+  const nome = (id) => estado.alunos.get(id)?.nome || 'Aluno ' + id;
+  const turmaDe = (r) => nomeTurma(estado.matriculas.find(m => m.aluno_id === r.aluno_id && m.situacao === 'ativo')?.turma_id ?? r.turma_id);
+  const umaOl = new Set(lista.map(r => r.olimpiada_id)).size === 1;
+  const tabela = (rs, comResultado) => `<table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Turma</th>${umaOl ? '' : '<th>Olimpíada</th>'}<th>Fase</th>${comResultado ? '<th>Resultado</th>' : ''}</tr></thead><tbody>
+    ${rs.map((r, i) => `<tr><td class="n">${i + 1}</td><td${comResultado ? ' class="forte"' : ''}>${esc(nome(r.aluno_id))}</td><td>${esc(turmaDe(r))}</td>${umaOl ? '' : `<td>${esc(siglaDe(D, r.olimpiada_id))}</td>`}
+      <td>${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''}</td>${comResultado ? `<td>${iconeResultado(r.resultado)} ${rotuloResultado(r.resultado)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  const porNome = (a, b) => nome(a.aluno_id).localeCompare(nome(b.aluno_id));
+  const med = ordenarResultados(lista.filter(ehMedalha)).sort((a, b) => ordemResultado(a) - ordemResultado(b) || porNome(a, b));
+  const cls = lista.filter(r => r.resultado === 'classificado').sort((a, b) => (a.fase || '').localeCompare(b.fase || '') || porNome(a, b));
+  const outros = lista.filter(r => !ehMedalha(r) && r.resultado !== 'classificado').sort(porNome);
+  const conta = (k) => lista.filter(r => r.resultado === k).length;
+  const resumo = [['ouro', 'ouro'], ['prata', 'prata'], ['bronze', 'bronze'], ['mencao', 'menção'], ['classificado', 'classificados']]
+    .filter(([k]) => conta(k)).map(([k, n]) => `${iconeResultado(k)} ${conta(k)} ${n}`).join(' · ');
+  $('#impressao').innerHTML = `<div class="ol-imp">
+    <div class="imp-topo"><h1>${esc(titulo)}</h1><span>ITA-IME · impresso em ${data(hojeLocal())}</span></div>
+    <p class="imp-sub">${esc(sub)}${resumo ? ' — ' + resumo : ''}</p>
+    ${med.length ? `<h2 class="reg-imp-h2">Medalhistas (${med.length})</h2>${tabela(med, true)}` : ''}
+    ${cls.length ? `<h2 class="reg-imp-h2">Classificados para a próxima fase (${cls.length})</h2>${tabela(cls, false)}` : ''}
+    ${outros.length ? `<h2 class="reg-imp-h2">Participação e outros (${outros.length})</h2>${tabela(outros, true)}` : ''}</div>`;
+  window.print();
 }
 function formResultadoOlimp(D, r) {
   const novo = !r;
