@@ -2534,15 +2534,24 @@ function olCadastro(D, ed) {
 // Procura o nome completo de cada aluno ativo no texto da lista (sem acentos). Se a linha trouxer
 // OURO / PRATA / BRONZE / MENÇÃO, o resultado vem dela; senão vale o resultado escolhido.
 function acharAlunosNaLista(linhas, padrao) {
-  const norm = linhas.map(l => ({ orig: l, n: ' ' + nomeBusca(l) + ' ' }));
+  // medalha escrita na linha ou no título do bloco acima ("MEDALHA DE OURO", "MENÇÃO HONROSA"...)
+  const medalhaDe = (n) => /\bOURO\b/.test(n) ? 'ouro' : /\bPRATA\b/.test(n) ? 'prata' : /\bBRONZE\b/.test(n) ? 'bronze' : /\bMEN[CS]AO\b/.test(n) ? 'mencao' : null;
+  let bloco = null, aba = '';
+  const norm = linhas.map(l => {
+    const n = ' ' + nomeBusca(l) + ' ', abaL = (String(l).match(/^\[aba ([^\]]*)\]/) || [])[1] || '';
+    if (abaL !== aba) { aba = abaL; bloco = null; }
+    const med = medalhaDe(n);
+    if (med && n.trim().split(' ').length <= 8) bloco = med;          // linha curta com a medalha = título do bloco
+    return { orig: l, n, bloco, outraAba: !!abaL };
+  });
   const achados = [];
   for (const m of estado.matriculas.filter(m => m.situacao === 'ativo')) {
     const nome = nomeBusca(estado.alunos.get(m.aluno_id)?.nome);
     if (!nome || nome.split(' ').length < 2) continue;
     const l = norm.find(x => x.n.includes(' ' + nome + ' '));
     if (!l) continue;
-    const res = /\bOURO\b/.test(l.n) ? 'ouro' : /\bPRATA\b/.test(l.n) ? 'prata' : /\bBRONZE\b/.test(l.n) ? 'bronze' : /\bMENCAO\b/.test(l.n) ? 'mencao' : padrao;
-    achados.push({ aluno_id: m.aluno_id, turma_id: m.turma_id, linha: l.orig, resultado: res, escola: /ARCOVERDE|DIRCEU/.test(l.n) });
+    const res = medalhaDe(l.n.replace(' ' + nome + ' ', ' ')) || (padrao !== 'classificado' && l.bloco) || padrao;
+    achados.push({ aluno_id: m.aluno_id, turma_id: m.turma_id, linha: l.orig, resultado: res, escola: /ARCOVERDE|DIRCEU/.test(l.n), outraAba: l.outraAba });
   }
   return achados;
 }
@@ -2550,17 +2559,21 @@ async function linhasDoArquivo(arq) {
   if (/\.pdf$/i.test(arq.name)) return lerLinhasPdf(arq);
   await carregarScript(XLSX_URL);
   const wb = XLSX.read(await arq.arrayBuffer());
-  return wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).map(r => r.join('  ')));
+  // a partir da 2ª aba, a linha leva o nome da aba (às vezes é uma cópia antiga de outra lista)
+  return wb.SheetNames.flatMap((n, i) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).map(r => (i ? `[aba ${n}] ` : '') + r.join('  ')));
 }
 function importarListaOlimp(D) {
   const erro = modalForm('Importar lista de resultado', 'O sistema acha os nossos alunos sozinho', `
     <div><label>Olimpíada</label><select id="im-ol">${D.olimpiadas.filter(o => o.ativa).map(o => `<option value="${o.id}">${esc(o.sigla)}</option>`).join('')}</select></div>
     <div><label>Ano</label><input type="number" id="im-ano" value="${anoNovoOlimp()}"></div>
     <div><label>Fase</label><input type="text" id="im-fase" list="im-fases" value="1ª fase"><datalist id="im-fases">${FASES_OLIMP.map(x => `<option value="${x}">`).join('')}</datalist></div>
-    <div><label>A lista é de</label><select id="im-res">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === 'classificado' ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label>A lista é de</label><select id="im-res">
+      <option value="resultado">Resultado (medalhas)</option>
+      <option value="classificado" selected>Classificados para a próxima fase</option>
+      <option value="participou">Participação</option></select></div>
     <div class="largo"><label>Arquivo da lista (PDF, Excel ou CSV do site oficial)</label><input type="file" id="im-arq" accept=".pdf,.xlsx,.xls,.csv"></div>
     <div class="largo"><label>…ou cole o texto da lista</label><textarea id="im-texto" rows="4" placeholder="Copie a lista do site e cole aqui"></textarea></div>
-    <p class="subtitulo largo" style="margin:0">Se a linha do aluno disser OURO, PRATA, BRONZE ou MENÇÃO, o sistema usa isso; senão usa o que você escolheu em "A lista é de".</p>
+    <p class="subtitulo largo" style="margin:0">Em "Resultado (medalhas)" o sistema lê a medalha de cada aluno na própria lista (OURO, PRATA, BRONZE ou MENÇÃO). Dá para corrigir aluno por aluno antes de salvar.</p>
     <div class="largo" id="im-previa"></div>`, true);
   $('#form-salvar').textContent = 'Procurar nossos alunos';
   let achados = null;
@@ -2571,16 +2584,17 @@ function importarListaOlimp(D) {
       e.target.disabled = true; e.target.textContent = 'Procurando…';
       try {
         const linhas = arq ? await linhasDoArquivo(arq) : texto.split(/\r?\n/);
-        achados = acharAlunosNaLista(linhas, $('#im-res').value);
+        // "Resultado": a medalha vem da linha; quem não tiver medalha escrita entra como participação (corrigível na prévia)
+        achados = acharAlunosNaLista(linhas, $('#im-res').value === 'resultado' ? 'participou' : $('#im-res').value);
       } catch (err) { e.target.disabled = false; e.target.textContent = 'Procurar nossos alunos'; return erro('Não consegui ler o arquivo: ' + err.message); }
       e.target.disabled = false;
       if (!achados.length) { achados = null; e.target.textContent = 'Procurar nossos alunos'; return erro('Nenhum aluno nosso foi encontrado nessa lista.'); }
       $('#msg-form').classList.add('escondido');
       $('#im-previa').innerHTML = `<div class="aviso">${achados.length} ${achados.length === 1 ? 'aluno encontrado' : 'alunos encontrados'}. Desmarque quem não for nosso.</div>
         <div class="rolavel"><table><thead><tr><th></th><th>Aluno</th><th>Turma</th><th>Resultado</th><th>Linha da lista</th></tr></thead><tbody>
-        ${achados.map((a, i) => `<tr><td><input type="checkbox" data-im="${i}" checked></td><td>${esc(estado.alunos.get(a.aluno_id)?.nome)}</td><td>${esc(nomeTurma(a.turma_id))}</td>
+        ${achados.map((a, i) => `<tr><td><input type="checkbox" data-im="${i}" ${a.outraAba ? '' : 'checked'}></td><td>${esc(estado.alunos.get(a.aluno_id)?.nome)}</td><td>${esc(nomeTurma(a.turma_id))}</td>
           <td><select data-im-res="${i}">${RESULTADOS_OLIMP.map(([k, v]) => `<option value="${k}" ${k === a.resultado ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-          <td><small>${esc(a.linha.slice(0, 140))}${a.escola ? '' : ' <span class="status vermelho" title="A escola não aparece nessa linha: confira se é homônimo">confira</span>'}</small></td></tr>`).join('')}</tbody></table></div>`;
+          <td><small>${esc(a.linha.slice(0, 140))}${a.escola ? '' : ' <span class="status vermelho" title="A escola não aparece nessa linha: confira se é homônimo">confira</span>'}${a.outraAba ? ' <span class="status" title="Achado só numa aba a mais da planilha: veio desmarcado">outra aba</span>' : ''}</small></td></tr>`).join('')}</tbody></table></div>`;
       e.target.textContent = 'Salvar no histórico';
       return;
     }
@@ -2592,7 +2606,7 @@ function importarListaOlimp(D) {
     e.target.disabled = true;
     const { error } = await db.from('olimpiada_resultados').upsert(linhas, { onConflict: 'olimpiada_id,ano,fase,aluno_id' });
     if (error) { e.target.disabled = false; return erro('Não foi possível salvar: ' + error.message); }
-    fecharFicha(); estado.filtroResOl = { ano: String(base.ano), ol: String(base.olimpiada_id), turma: '', nome: '' }; paginaOlimpiadas('resultados');
+    fecharFicha(); estado.anoOlimp = String(base.ano); estado.filtroResOl = { ol: String(base.olimpiada_id), turma: '', nome: '' }; paginaOlimpiadas('resultados');
   };
 }
 
