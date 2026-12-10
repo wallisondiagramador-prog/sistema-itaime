@@ -263,6 +263,7 @@
   .lemb-titulo { font-weight: 600; } .lemb-quando { font-weight: 400; color: var(--suave); font-size: 12px; margin-left: 4px; }
   .lemb-msg { margin-top: 4px; color: var(--texto); font-size: 14px; line-height: 1.45; }
   .lemb-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; border-top: 1px solid var(--borda); }
+  .lemb-previa { margin: 0 22px 10px; padding: 8px 12px; border-radius: 8px; background: var(--fundo); color: var(--suave); font-size: 13px; }
   .lemb-publico { display: flex; flex-wrap: wrap; gap: 6px 16px; } .lemb-publico label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
   .botao-whats { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 99px; background: #25d366; color: #fff;
     font-size: 12px; font-weight: 600; text-decoration: none; } .botao-whats:hover { background: #1ebe5a; }
@@ -1000,9 +1001,9 @@ async function carregarLembretes() {
   bt.onclick = () => mostrarLembretes(true);
 }
 // automatico: só os não vistos e não adiados nesta entrada; pelo sino: todos os do período
-function mostrarLembretes(todos) {
+function mostrarLembretes(todos, previa) {
   const adiados = adiadosLembrete();
-  const lista = (estado.lembretes || []).filter(l => todos || (!estado.lembretesVistos.has(l.id) && !adiados.includes(l.id)))
+  const lista = (previa || (estado.lembretes || []).filter(l => todos || (!estado.lembretesVistos.has(l.id) && !adiados.includes(l.id))))
     .sort((a, b) => (b.importante - a.importante) || a.data_evento.localeCompare(b.data_evento));
   if (!lista.length) return;
   $('#lembretes-pop')?.remove();
@@ -1014,10 +1015,14 @@ function mostrarLembretes(todos) {
       <div class="lemb-data"><strong>${data(l.data_evento).slice(0, 5)}</strong><small>${esc(diaSemana(l.data_evento).split('-')[0])}</small></div>
       <div><div class="lemb-titulo">${l.importante ? '<span class="status vermelho">Importante</span> ' : ''}${esc(l.titulo)} <span class="lemb-quando">${quandoLembrete(l.data_evento)}</span></div>
         ${l.mensagem ? `<div class="lemb-msg">${esc(l.mensagem).replace(/\n/g, '<br>')}</div>` : ''}
-        ${todos && estado.lembretesVistos.has(l.id) ? '<small class="vazio">você já marcou ciente</small>' : ''}</div></div>`).join('')}</div>
-    <div class="lemb-rodape"><button class="botao leve" id="lemb-depois">Lembrar depois</button><button class="botao" id="lemb-ciente">Ciente</button></div></div>`;
+        ${todos && !previa && estado.lembretesVistos.has(l.id) ? '<small class="vazio">você já marcou ciente</small>' : ''}</div></div>`).join('')}</div>
+    ${previa ? `<div class="lemb-previa">Pré-visualização: é assim que a equipe vê ao entrar no sistema${previa.length === 1 && previa[0].aparece_de > hojeLocal() ? ` (a partir de ${data(previa[0].aparece_de)})` : ''}.</div>` : ''}
+    <div class="lemb-rodape">${previa ? '<button class="botao" id="lemb-fechar-previa">Fechar</button>'
+      : '<button class="botao leve" id="lemb-depois">Lembrar depois</button><button class="botao" id="lemb-ciente">Ciente</button>'}</div></div>`;
   document.body.appendChild(pop);
-  const fechar = (adiar) => { if (adiar) adiarLembretes(lista.map(l => l.id)); pop.remove(); };
+  const fechar = (adiar) => { if (adiar && !previa) adiarLembretes(lista.map(l => l.id)); pop.remove(); };
+  if (previa) { pop.querySelector('.fechar').onclick = () => fechar(false); pop.onclick = (e) => { if (e.target === pop) fechar(false); };
+    $('#lemb-fechar-previa').onclick = () => fechar(false); $('#lemb-fechar-previa').focus(); return; }
   pop.querySelector('.fechar').onclick = () => fechar(true);
   pop.onclick = (e) => { if (e.target === pop) fechar(true); };
   $('#lemb-depois').onclick = () => fechar(true);
@@ -2772,7 +2777,7 @@ async function painelLembretes() {
       <td><small>${data(l.aparece_de)} a ${data(lembreteAte(l))}</small></td><td><small>${esc(publico(l))}</small></td>
       <td><span class="status ${st[0]}">${st[1]}</span></td>
       <td class="num" title="${esc(vistos.map(v => nomeDe(v.email)).join(', ') || 'ninguém ainda')}">${vistos.length}</td>
-      <td><button class="botao leve pequeno" data-lemb="${l.id}">Editar</button></td></tr>`; };
+      <td style="white-space:nowrap"><button class="botao leve pequeno" data-lemb-ver="${l.id}">Ver</button> <button class="botao leve pequeno" data-lemb="${l.id}">Editar</button></td></tr>`; };
   const tabela = (rs) => `<div class="rolavel"><table><thead><tr><th>Data</th><th>Lembrete</th><th>Aparece</th><th>Para quem</th><th>Situação</th><th class="num" title="Quantas pessoas marcaram ciente">Cientes</th><th></th></tr></thead>
     <tbody>${rs.map(linha).join('')}</tbody></table></div>`;
   $('#painel-corpo').innerHTML = `
@@ -2780,7 +2785,10 @@ async function painelLembretes() {
       Quem clica em <strong>Ciente</strong> não vê mais aquele lembrete; <strong>Lembrar depois</strong> mostra de novo na próxima entrada. O sino 🔔 no topo reabre os lembretes do período.</p>
       <span class="espaco"></span><button class="botao" id="lemb-novo">+ Novo lembrete</button></div>
     ${atuais.length ? tabela(atuais) : '<p class="subtitulo">Nenhum lembrete marcado daqui para frente.</p>'}
-    ${antigos.length ? `<details style="margin-top:14px"><summary>Já passaram (${antigos.length})</summary>${tabela(antigos)}</details>` : ''}`;
+    ${antigos.length ? `<details style="margin-top:14px"><summary>Já passaram (${antigos.length})</summary>${tabela(antigos)}</details>` : ''}
+    ${atuais.length > 1 ? '<div class="linha-acao"><button class="botao leve" id="lemb-ver-todos">Ver a janela com todos os lembretes de agora</button></div>' : ''}`;
+  document.querySelectorAll('[data-lemb-ver]').forEach(b => b.onclick = () => mostrarLembretes(true, (ls || []).filter(l => l.id === Number(b.dataset.lembVer))));
+  if ($('#lemb-ver-todos')) $('#lemb-ver-todos').onclick = () => mostrarLembretes(true, atuais.filter(l => l.ativo && l.aparece_de <= hoje));
   $('#lemb-novo').onclick = () => formLembrete(null);
   document.querySelectorAll('[data-lemb]').forEach(b => b.onclick = () => formLembrete((ls || []).find(l => l.id === Number(b.dataset.lemb))));
 }
@@ -2820,9 +2828,10 @@ function formLembrete(l) {
     if (reg.aparece_ate && reg.aparece_ate < reg.aparece_de) return erro('"Aparece até" não pode ser antes de "Começa a aparecer em".');
     if (!reg.aparece_ate && reg.data_evento < reg.aparece_de) return erro('A data do lembrete já passou do início: preencha "Aparece até".');
     e.target.disabled = true;
-    const { error } = novo ? await db.from('lembretes').insert(reg) : await db.from('lembretes').update(reg).eq('id', l.id);
+    const { data: salvo, error } = novo ? await db.from('lembretes').insert(reg).select().single() : await db.from('lembretes').update(reg).eq('id', l.id).select().single();
     if (error) return erro('Não foi possível salvar: ' + error.message);
     depois();
+    mostrarLembretes(true, [salvo || { ...l, ...reg }]);
   };
   ligarApagar('lembretes', l.id, depois, erro);
 }
