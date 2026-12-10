@@ -249,6 +249,21 @@
   .alternar { display: flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
   .alternar button { border: 0; background: var(--branco); padding: 8px 14px; color: var(--suave); }
   .alternar button.ativa { background: var(--verde); color: #fff; }
+  /* lembretes */
+  #bt-lembretes { padding: 6px 10px; } #bt-lembretes span:not(:empty) { background: var(--erro); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 11px; font-weight: 700; margin-left: 2px; }
+  .lemb-fundo { position: fixed; inset: 0; background: rgba(20, 30, 25, .45); display: grid; place-items: center; z-index: 60; padding: 16px; }
+  .lemb-caixa { background: var(--branco); border-radius: 14px; width: min(560px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+  .lemb-topo { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 10px; } .lemb-topo h2 { margin: 0; font-size: 19px; }
+  .lemb-lista { overflow: auto; padding: 4px 22px 8px; }
+  .lemb-item { display: grid; grid-template-columns: 58px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--borda); }
+  .lemb-item:first-child { border-top: 0; }
+  .lemb-item.importante { background: var(--alerta-fundo); margin: 4px -10px; padding: 12px 10px; border-radius: 10px; border-top: 0; }
+  .lemb-data { background: var(--verde-claro); color: var(--verde-escuro); border-radius: 10px; text-align: center; padding: 6px 2px; align-self: start; }
+  .lemb-data strong { display: block; font-size: 16px; } .lemb-data small { font-size: 10px; text-transform: capitalize; }
+  .lemb-titulo { font-weight: 600; } .lemb-quando { font-weight: 400; color: var(--suave); font-size: 12px; margin-left: 4px; }
+  .lemb-msg { margin-top: 4px; color: var(--texto); font-size: 14px; line-height: 1.45; }
+  .lemb-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; border-top: 1px solid var(--borda); }
+  .lemb-publico { display: flex; flex-wrap: wrap; gap: 6px 16px; } .lemb-publico label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
   .botao-whats { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 99px; background: #25d366; color: #fff;
     font-size: 12px; font-weight: 600; text-decoration: none; } .botao-whats:hover { background: #1ebe5a; }
   .botao-whats::before { content: ''; width: 12px; height: 12px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z'/%3E%3C/svg%3E") center/contain no-repeat; }
@@ -708,6 +723,7 @@
         <button data-pagina="olimpiadas" id="nav-olimpiadas" class="escondido">Olimpíadas</button>
         <button data-pagina="equipe" id="nav-equipe" class="escondido">Painel admin</button>
       </nav>
+      <button class="botao leve escondido" id="bt-lembretes" title="Lembretes">🔔 <span></span></button>
       <div class="usuario"><strong id="nome-usuario"></strong><span id="papel-usuario"></span></div>
       <button class="botao leve" id="sair">Sair</button>
     </div>
@@ -951,6 +967,71 @@ async function iniciar() {
   await carregarContOc();
   await carregarAlertaRegistros();
   irPara(primeiraPagina(), undefined, 'replace');
+  carregarLembretes().then(() => mostrarLembretes(false)).catch(() => {});
+}
+// =====================================================================
+// LEMBRETES: janela com as datas importantes que aparece ao entrar no sistema
+// =====================================================================
+const PUBLICOS_LEMBRETE = [['coordenacao', 'Coordenação'], ['professor', 'Professores'], ['psicologia', 'Psicologia'], ['consulta', 'Consulta'], ['admin', 'Administradores']];
+const lembreteAte = (l) => l.aparece_ate || l.data_evento;
+const lembreteParaMim = (l) => l.ativo && (!(l.publico || []).length || l.publico.includes(estado.papel));
+function quandoLembrete(d) {
+  const dias = Math.round((new Date(d + 'T12:00') - new Date(hojeLocal() + 'T12:00')) / 864e5);
+  return dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : dias === -1 ? 'ontem' : dias > 1 ? `em ${dias} dias` : `há ${-dias} dias`;
+}
+const adiadosLembrete = () => { try { return JSON.parse(sessionStorage.getItem('lembretes-adiados') || '[]'); } catch (e) { return estado.lembretesAdiados || []; } };
+function adiarLembretes(ids) {
+  const v = [...new Set([...adiadosLembrete(), ...ids])];
+  estado.lembretesAdiados = v;
+  try { sessionStorage.setItem('lembretes-adiados', JSON.stringify(v)); } catch (e) { /* fica só na memória */ }
+}
+async function carregarLembretes() {
+  const hoje = hojeLocal();
+  const [{ data: ls }, { data: vs }] = await Promise.all([
+    db.from('lembretes').select('*').eq('ativo', true).lte('aparece_de', hoje).order('data_evento'),
+    db.from('lembretes_vistos').select('lembrete_id').eq('email', estado.email)]);
+  estado.lembretes = (ls || []).filter(l => lembreteAte(l) >= hoje && lembreteParaMim(l));
+  estado.lembretesVistos = new Set((vs || []).map(v => v.lembrete_id));
+  const bt = $('#bt-lembretes');
+  bt.classList.toggle('escondido', !estado.lembretes.length);
+  const novos = estado.lembretes.filter(l => !estado.lembretesVistos.has(l.id)).length;
+  bt.querySelector('span').textContent = novos || '';
+  bt.title = estado.lembretes.length ? `${estado.lembretes.length} ${estado.lembretes.length === 1 ? 'lembrete' : 'lembretes'} no período` : 'Lembretes';
+  bt.onclick = () => mostrarLembretes(true);
+}
+// automatico: só os não vistos e não adiados nesta entrada; pelo sino: todos os do período
+function mostrarLembretes(todos) {
+  const adiados = adiadosLembrete();
+  const lista = (estado.lembretes || []).filter(l => todos || (!estado.lembretesVistos.has(l.id) && !adiados.includes(l.id)))
+    .sort((a, b) => (b.importante - a.importante) || a.data_evento.localeCompare(b.data_evento));
+  if (!lista.length) return;
+  $('#lembretes-pop')?.remove();
+  const pop = document.createElement('div');
+  pop.id = 'lembretes-pop'; pop.className = 'lemb-fundo';
+  pop.innerHTML = `<div class="lemb-caixa" role="dialog" aria-modal="true" aria-labelledby="lemb-tit">
+    <div class="lemb-topo"><h2 id="lemb-tit">🔔 ${lista.length === 1 ? 'Lembrete' : 'Lembretes'}</h2><button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="lemb-lista">${lista.map(l => `<div class="lemb-item ${l.importante ? 'importante' : ''}">
+      <div class="lemb-data"><strong>${data(l.data_evento).slice(0, 5)}</strong><small>${esc(diaSemana(l.data_evento).split('-')[0])}</small></div>
+      <div><div class="lemb-titulo">${l.importante ? '<span class="status vermelho">Importante</span> ' : ''}${esc(l.titulo)} <span class="lemb-quando">${quandoLembrete(l.data_evento)}</span></div>
+        ${l.mensagem ? `<div class="lemb-msg">${esc(l.mensagem).replace(/\n/g, '<br>')}</div>` : ''}
+        ${todos && estado.lembretesVistos.has(l.id) ? '<small class="vazio">você já marcou ciente</small>' : ''}</div></div>`).join('')}</div>
+    <div class="lemb-rodape"><button class="botao leve" id="lemb-depois">Lembrar depois</button><button class="botao" id="lemb-ciente">Ciente</button></div></div>`;
+  document.body.appendChild(pop);
+  const fechar = (adiar) => { if (adiar) adiarLembretes(lista.map(l => l.id)); pop.remove(); };
+  pop.querySelector('.fechar').onclick = () => fechar(true);
+  pop.onclick = (e) => { if (e.target === pop) fechar(true); };
+  $('#lemb-depois').onclick = () => fechar(true);
+  $('#lemb-ciente').onclick = async (e) => {
+    e.target.disabled = true;
+    const novos = lista.filter(l => !estado.lembretesVistos.has(l.id));
+    if (novos.length && !estado.simulando) {
+      const { error } = await db.from('lembretes_vistos').upsert(novos.map(l => ({ lembrete_id: l.id, email: estado.email })), { onConflict: 'lembrete_id,email', ignoreDuplicates: true });
+      if (error) { e.target.disabled = false; return alert('Não foi possível salvar: ' + error.message); }
+      novos.forEach(l => estado.lembretesVistos.add(l.id));
+    }
+    fechar(false); carregarLembretes();
+  };
+  $('#lemb-ciente').focus();
 }
 // ---------- "Ver como": o administrador vê a plataforma com o acesso de outra pessoa ----------
 function aplicarAcessoNaTela() {
@@ -977,6 +1058,7 @@ async function verComo(pessoa) {
   await carregarAlertaRegistros();
   irPara(primeiraPagina());
   window.scrollTo(0, 0);
+  carregarLembretes().then(() => mostrarLembretes(false)).catch(() => {});
 }
 async function sairSimulacao() {
   if (!estado.simulando) return;
@@ -988,6 +1070,7 @@ async function sairSimulacao() {
   await carregarContOc();
   await carregarAlertaRegistros();
   irPara('equipe');
+  carregarLembretes().catch(() => {});
 }
 // na simulação, quem não tem a permissão de ler relatórios psicológicos não vê o texto (igual ao banco faria)
 const mascararAtendimentos = (lista) => !estado.simulando || permite('atendimento') ? lista
@@ -2664,12 +2747,84 @@ async function paginaEquipe(aba) {
     <div class="alternar" style="margin:12px 0 18px">
       <button data-aba-painel="usuarios" class="${aba === 'usuarios' ? 'ativa' : ''}">Usuários e permissões</button>
       <button data-aba-painel="historico" class="${aba === 'historico' ? 'ativa' : ''}">Histórico de alterações</button>
+      <button data-aba-painel="lembretes" class="${aba === 'lembretes' ? 'ativa' : ''}">Lembretes</button>
       <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button></div>
     <div id="painel-corpo"><div class="carregando">Carregando…</div></div>`;
   document.querySelectorAll('[data-aba-painel]').forEach(b => b.onclick = () => paginaEquipe(b.dataset.abaPainel));
   if (aba === 'historico') return painelHistorico();
   if (aba === 'copia') return painelCopia();
+  if (aba === 'lembretes') return painelLembretes();
   return painelUsuarios();
+}
+async function painelLembretes() {
+  const [{ data: ls, error }, { data: vs }, { data: eq }] = await Promise.all([
+    db.from('lembretes').select('*').order('data_evento', { ascending: false }),
+    db.from('lembretes_vistos').select('*'), db.from('equipe').select('email, nome, papel, ativo')]);
+  if (error) { $('#painel-corpo').innerHTML = `<div class="aviso erro">${/lembretes/.test(error.message) ? 'Falta rodar no banco o arquivo 35_lembretes.sql.' : esc(error.message)}</div>`; return; }
+  const hoje = hojeLocal();
+  const nomeDe = (email) => (eq || []).find(p => p.email === email)?.nome || email;
+  const situacao = (l) => !l.ativo ? ['', 'desligado'] : l.aparece_de > hoje ? ['', 'aparece a partir de ' + data(l.aparece_de)] : lembreteAte(l) < hoje ? ['', 'já passou'] : ['verde', 'aparecendo agora'];
+  const publico = (l) => (l.publico || []).length ? l.publico.map(p => (PUBLICOS_LEMBRETE.find(x => x[0] === p) || [p, p])[1]).join(', ') : 'Todos';
+  const atuais = (ls || []).filter(l => lembreteAte(l) >= hoje), antigos = (ls || []).filter(l => lembreteAte(l) < hoje);
+  const linha = (l) => { const st = situacao(l), vistos = (vs || []).filter(v => v.lembrete_id === l.id);
+    return `<tr><td class="num"><strong>${data(l.data_evento)}</strong></td>
+      <td>${l.importante ? '<span class="status vermelho">Importante</span> ' : ''}<strong>${esc(l.titulo)}</strong>${l.mensagem ? `<br><small class="vazio">${esc(l.mensagem.slice(0, 120))}</small>` : ''}</td>
+      <td><small>${data(l.aparece_de)} a ${data(lembreteAte(l))}</small></td><td><small>${esc(publico(l))}</small></td>
+      <td><span class="status ${st[0]}">${st[1]}</span></td>
+      <td class="num" title="${esc(vistos.map(v => nomeDe(v.email)).join(', ') || 'ninguém ainda')}">${vistos.length}</td>
+      <td><button class="botao leve pequeno" data-lemb="${l.id}">Editar</button></td></tr>`; };
+  const tabela = (rs) => `<div class="rolavel"><table><thead><tr><th>Data</th><th>Lembrete</th><th>Aparece</th><th>Para quem</th><th>Situação</th><th class="num" title="Quantas pessoas marcaram ciente">Cientes</th><th></th></tr></thead>
+    <tbody>${rs.map(linha).join('')}</tbody></table></div>`;
+  $('#painel-corpo').innerHTML = `
+    <div class="barra"><p class="subtitulo" style="margin:0">A janela de lembretes aparece para a equipe ao entrar no sistema, no período escolhido.
+      Quem clica em <strong>Ciente</strong> não vê mais aquele lembrete; <strong>Lembrar depois</strong> mostra de novo na próxima entrada. O sino 🔔 no topo reabre os lembretes do período.</p>
+      <span class="espaco"></span><button class="botao" id="lemb-novo">+ Novo lembrete</button></div>
+    ${atuais.length ? tabela(atuais) : '<p class="subtitulo">Nenhum lembrete marcado daqui para frente.</p>'}
+    ${antigos.length ? `<details style="margin-top:14px"><summary>Já passaram (${antigos.length})</summary>${tabela(antigos)}</details>` : ''}`;
+  $('#lemb-novo').onclick = () => formLembrete(null);
+  document.querySelectorAll('[data-lemb]').forEach(b => b.onclick = () => formLembrete((ls || []).find(l => l.id === Number(b.dataset.lemb))));
+}
+function formLembrete(l) {
+  const novo = !l;
+  const antes = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+  l = l || { titulo: '', mensagem: '', data_evento: '', aparece_de: hojeLocal(), aparece_ate: null, publico: [], importante: false, ativo: true };
+  const erro = modalForm(novo ? 'Novo lembrete' : 'Editar lembrete', 'aparece para a equipe ao entrar no sistema', `
+    <div class="largo"><label for="lb-tit">Título</label><input type="text" id="lb-tit" maxlength="120" value="${esc(l.titulo)}" placeholder="Ex.: Entrega das notas do 4º bimestre"></div>
+    <div class="largo"><label for="lb-msg">Mensagem (opcional)</label><textarea id="lb-msg" rows="3" placeholder="Detalhes: horário, local, o que levar…">${esc(l.mensagem || '')}</textarea></div>
+    <div><label for="lb-data">Data do lembrete</label><input type="date" id="lb-data" value="${esc(l.data_evento)}"></div>
+    <div><label for="lb-de">Começa a aparecer em</label><input type="date" id="lb-de" value="${esc(l.aparece_de)}"></div>
+    <div><label for="lb-ate">Aparece até</label><input type="date" id="lb-ate" value="${esc(l.aparece_ate || '')}"><small class="vazio">vazio = até a data do lembrete</small></div>
+    <div class="largo"><label>Para quem</label><div class="lemb-publico">
+      <label><input type="checkbox" id="lb-todos" ${(l.publico || []).length ? '' : 'checked'}> Todos</label>
+      ${PUBLICOS_LEMBRETE.map(([k, n]) => `<label><input type="checkbox" data-lb-pub="${k}" ${(l.publico || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
+    <div class="largo"><label><input type="checkbox" id="lb-imp" ${l.importante ? 'checked' : ''}> Importante (fica em destaque, no topo da lista)</label>
+      ${novo ? '' : `<label style="margin-top:6px"><input type="checkbox" id="lb-ativo" ${l.ativo ? 'checked' : ''}> Ligado (desmarque para parar de mostrar sem apagar)</label>`}</div>
+    ${novo ? '' : '<div class="largo"><button class="botao leve pequeno" id="lb-zerar" type="button">Mostrar de novo para quem já marcou ciente</button></div>'}`, novo);
+  const pubs = () => [...document.querySelectorAll('[data-lb-pub]')];
+  $('#lb-todos').onchange = (e) => { if (e.target.checked) pubs().forEach(c => c.checked = false); };
+  pubs().forEach(c => c.onchange = () => { $('#lb-todos').checked = !pubs().some(x => x.checked); });
+  $('#lb-data').onchange = (e) => { if (novo && e.target.value && $('#lb-de').value === hojeLocal() && antes(e.target.value, 7) > hojeLocal()) $('#lb-de').value = antes(e.target.value, 7); };
+  const depois = () => { fecharFicha(); paginaEquipe('lembretes'); carregarLembretes(); };
+  if ($('#lb-zerar')) $('#lb-zerar').onclick = async (e) => {
+    const { error } = await db.from('lembretes_vistos').delete().eq('lembrete_id', l.id);
+    if (error) return erro('Não foi possível: ' + error.message);
+    e.target.textContent = 'Pronto: vai aparecer de novo para todos'; e.target.disabled = true;
+  };
+  $('#form-salvar').onclick = async (e) => {
+    const reg = { titulo: $('#lb-tit').value.trim(), mensagem: $('#lb-msg').value.trim() || null, data_evento: $('#lb-data').value,
+      aparece_de: $('#lb-de').value || hojeLocal(), aparece_ate: $('#lb-ate').value || null,
+      publico: $('#lb-todos').checked ? [] : pubs().filter(c => c.checked).map(c => c.dataset.lbPub),
+      importante: $('#lb-imp').checked, ativo: novo ? true : $('#lb-ativo').checked };
+    if (!reg.titulo) return erro('Escreva o título do lembrete.');
+    if (!reg.data_evento) return erro('Escolha a data do lembrete.');
+    if (reg.aparece_ate && reg.aparece_ate < reg.aparece_de) return erro('"Aparece até" não pode ser antes de "Começa a aparecer em".');
+    if (!reg.aparece_ate && reg.data_evento < reg.aparece_de) return erro('A data do lembrete já passou do início: preencha "Aparece até".');
+    e.target.disabled = true;
+    const { error } = novo ? await db.from('lembretes').insert(reg) : await db.from('lembretes').update(reg).eq('id', l.id);
+    if (error) return erro('Não foi possível salvar: ' + error.message);
+    depois();
+  };
+  ligarApagar('lembretes', l.id, depois, erro);
 }
 
 // ---------- cópia de segurança: todas as tabelas num Excel (uma aba por tabela) ----------
@@ -2677,7 +2832,7 @@ const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 
   'equipe', 'professores', 'ciclos', 'ciclo_nms', 'planilhas', 'questoes', 'notas_questao', 'segunda_chamada', 'sem_multiplicador',
   'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
   'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
-  'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'copias_seguranca', 'historico'];
+  'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'lembretes', 'lembretes_vistos', 'copias_seguranca', 'historico'];
 // tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
 const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
   sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
