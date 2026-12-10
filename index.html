@@ -263,6 +263,10 @@
   .lemb-titulo { font-weight: 600; } .lemb-quando { font-weight: 400; color: var(--suave); font-size: 12px; margin-left: 4px; }
   .lemb-msg { margin-top: 4px; color: var(--texto); font-size: 14px; line-height: 1.45; }
   .lemb-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; border-top: 1px solid var(--borda); }
+  .ol-rank td, .ol-rank th { white-space: nowrap; } .ol-rank td.forte { font-weight: 700; }
+  .ol-rank tr.p1 td { background: #fff6d6; } .ol-rank tr.p2 td { background: #f1f3f4; } .ol-rank tr.p3 td { background: #f8ebe0; }
+  .ol-rank tr.sem td { color: var(--suave); }
+  @media print { .ol-rank tr.p1 td, .ol-rank tr.p2 td, .ol-rank tr.p3 td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   .lemb-previa { margin: 0 22px 10px; padding: 8px 12px; border-radius: 8px; background: var(--fundo); color: var(--suave); font-size: 13px; }
   .lemb-publico { display: flex; flex-wrap: wrap; gap: 6px 16px; } .lemb-publico label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
   .botao-whats { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 99px; background: #25d366; color: #fff;
@@ -2492,13 +2496,35 @@ function olResultados(D, ed) {
     const conta = (lista, k) => lista.filter(r => r.resultado === k).length;
     const linhaQuadro = (rot, lista, olId) => `<tr><td>${rot}</td>${['ouro', 'prata', 'bronze', 'mencao', 'classificado'].map(k => `<td class="num">${conta(lista, k) || ''}</td>`).join('')}<td class="num">${new Set(lista.map(r => r.aluno_id)).size}</td>${olId ? `<td><button class="botao leve pequeno" data-ol-imp="${olId}" title="Imprimir o resultado desta olimpíada">Imprimir</button></td>` : ''}</tr>`;
     const porOl = D.olimpiadas.map(o => [o, vis.filter(r => r.olimpiada_id === o.id)]).filter(x => x[1].length);
-    const porTurma = estado.turmas.map(t => [t, vis.filter(r => (turmaDoAluno(r.aluno_id) ?? r.turma_id) === t.id)]).filter(x => x[1].length);
+    // ranking das turmas: ano e olimpíada do filtro, todas as turmas (o filtro de turma/nome não vale aqui)
+    const baseRank = D.resultados.filter(r => r.confirmado && (!f.ano || String(r.ano) === f.ano) && (!f.ol || String(r.olimpiada_id) === f.ol));
+    const ranking = estado.turmas.map(t => {
+      const l = baseRank.filter(r => (turmaDoAluno(r.aluno_id) ?? r.turma_id) === t.id);
+      const ativos = estado.matriculas.filter(m => m.turma_id === t.id && m.situacao === 'ativo').length;
+      const med = l.filter(r => ['ouro', 'prata', 'bronze'].includes(r.resultado));
+      return { t, ouro: conta(l, 'ouro'), prata: conta(l, 'prata'), bronze: conta(l, 'bronze'), mencao: conta(l, 'mencao'), classif: conta(l, 'classificado'),
+        total: med.length, premiados: new Set(med.map(r => r.aluno_id)).size, ativos };
+    }).filter(x => x.ativos || x.total || x.mencao || x.classif)
+      .sort((a, b) => b.ouro - a.ouro || b.prata - a.prata || b.bronze - a.bronze || b.mencao - a.mencao || b.classif - a.classif || a.t.nome.localeCompare(b.t.nome));
+    const chaveRank = (x) => [x.ouro, x.prata, x.bronze, x.mencao, x.classif].join('-');
+    ranking.forEach((x, i) => { x.pos = i && chaveRank(x) === chaveRank(ranking[i - 1]) ? ranking[i - 1].pos : i + 1; });
+    const taca = (x) => !(x.ouro || x.prata || x.bronze) ? '' : x.pos === 1 ? '🏆 ' : '';
+    const tabelaRanking = `<table class="ol-rank"><thead><tr><th class="num">Posição</th><th>Turma</th><th class="num">🥇 Ouro</th><th class="num">🥈 Prata</th><th class="num">🥉 Bronze</th>
+      <th class="num">Total de medalhas</th><th class="num">Menções</th><th class="num">Classificações</th><th class="num" title="Alunos diferentes com medalha">Alunos medalhistas</th><th class="num" title="Total de medalhas dividido pelos alunos ativos da turma">Medalhas por aluno</th></tr></thead>
+      <tbody>${ranking.map(x => `<tr class="${x.total ? 'p' + Math.min(x.pos, 4) : 'sem'}"><td class="num"><strong>${x.total || x.mencao || x.classif ? x.pos + 'º' : '—'}</strong></td><td><strong>${taca(x)}${esc(x.t.nome)}</strong></td>
+        <td class="num forte">${x.ouro || '–'}</td><td class="num">${x.prata || '–'}</td><td class="num">${x.bronze || '–'}</td><td class="num"><strong>${x.total || '–'}</strong></td>
+        <td class="num">${x.mencao || '–'}</td><td class="num">${x.classif || '–'}</td><td class="num">${x.premiados ? `${x.premiados}${x.ativos ? ` de ${x.ativos}` : ''}` : '–'}</td>
+        <td class="num">${x.ativos && x.total ? (x.total / x.ativos).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'}</td></tr>`).join('')}</tbody></table>`;
+    estado.olRanking = { tabelaRanking, sub: [f.ano || 'Todos os anos', f.ol ? siglaDe(D, Number(f.ol)) : 'Todas as olimpíadas'].join(' · ') };
     const porAluno = new Map(); vis.forEach(r => (porAluno.get(r.aluno_id) || porAluno.set(r.aluno_id, []).get(r.aluno_id)).push(r));
     const cab = '<thead><tr><th></th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th><th class="num">Menção</th><th class="num">Classif.</th><th class="num">Alunos</th><th></th></tr></thead>';
     $('#ol-res').innerHTML = !vis.length ? '<p class="subtitulo">Nenhum resultado com esses filtros. Use "Importar lista de resultado" ou "+ Lançar resultado".</p>' : `
+      ${baseRank.length ? `<div class="cartao" style="margin-bottom:18px"><div class="barra" style="margin:0 0 6px"><h3 style="margin:0">🏆 Ranking das turmas</h3><span class="espaco"></span>
+        <button class="botao leve pequeno" id="ol-rank-imp">Imprimir ranking</button></div>
+        <p class="subtitulo" style="margin:0 0 10px">Ordem do quadro de medalhas: mais ouros primeiro; empate decide por pratas, depois bronzes, menções e classificações. ${esc(estado.olRanking.sub)}.</p>
+        <div class="rolavel">${tabelaRanking}</div></div>` : ''}
       <div class="ol-quadros">
-        <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l, o.id)).join('')}</tbody></table></div></div>
-        <div class="cartao"><h3 style="margin-top:0">Por turma</h3><div class="rolavel"><table>${cab}<tbody>${porTurma.map(([t, l]) => linhaQuadro(esc(t.nome), l)).join('')}</tbody></table></div></div></div>
+        <div class="cartao"><h3 style="margin-top:0">Por olimpíada</h3><div class="rolavel"><table>${cab}<tbody>${porOl.map(([o, l]) => linhaQuadro(esc(o.sigla), l, o.id)).join('')}</tbody></table></div></div></div>
       ${(() => {
         const chip = (r) => `<span class="ol-res r-${r.resultado}" ${ed ? `data-ol-res="${r.id}" title="Clique para editar"` : ''}>${iconeResultado(r.resultado)} ${esc(siglaDe(D, r.olimpiada_id))} ${f.ano ? '' : r.ano + ' '}· ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`;
         const pontos = (rs) => MEDALHAS_OLIMP.map(k => rs.filter(r => r.resultado === k).length);
@@ -2516,6 +2542,10 @@ function olResultados(D, ed) {
           ${soClass.length ? `<div class="cartao ol-cartao-class"><h3 style="margin-top:0">Classificações e participações (${soClass.length} ${soClass.length === 1 ? 'aluno' : 'alunos'})</h3>${soClass.map(([id, rs]) => linha(id, rs)).join('')}</div>` : ''}`;
       })()}`;
     document.querySelectorAll('[data-ol-aluno]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.olAluno)));
+    if ($('#ol-rank-imp')) $('#ol-rank-imp').onclick = () => {
+      $('#impressao').innerHTML = `<div class="ol-imp"><div class="imp-topo"><h1>Ranking das turmas nas olimpíadas</h1><span>ITA-IME · impresso em ${data(hojeLocal())}</span></div>
+        <p class="imp-sub">${esc(estado.olRanking.sub)} — ordem do quadro de medalhas (ouro, depois prata, depois bronze).</p>${estado.olRanking.tabelaRanking.replace('class="ol-rank"', 'class="imp-tabela ol-rank"')}</div>`;
+      window.print(); };
     document.querySelectorAll('[data-ol-imp]').forEach(b => b.onclick = () => { const o = D.olimpiadas.find(x => x.id === Number(b.dataset.olImp));
       imprimirResultadoOlimp(D, vis.filter(r => r.olimpiada_id === o.id), `Resultado ${o.sigla}${f.ano ? ' ' + f.ano : ''}`,
         [o.nome !== o.sigla ? o.nome : '', f.ano || 'Todos os anos', f.turma ? nomeTurma(Number(f.turma)) : 'Todas as turmas'].filter(Boolean).join(' · ')); });
