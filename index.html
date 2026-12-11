@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema ITA-IME</title>
+<!-- App instalável (PWA): manifesto, cor da barra e ícones -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6b3a">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ITA-IME">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -704,6 +713,12 @@
     <button class="botao cheio" id="botao-login" type="submit">Entrar</button>
     <button type="button" class="link" id="esqueci">Esqueci minha senha</button>
     <div id="msg-login" class="aviso escondido"></div>
+    <!-- Instalar como aplicativo (só aparece quando o aparelho permite) -->
+    <div id="instalar-app" class="escondido" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--borda)">
+      <button type="button" class="botao leve" id="instalar-botao" style="width:100%;justify-content:center">Instalar o app no aparelho</button>
+      <p id="instalar-ios" class="escondido" style="font-size:13px;color:var(--suave);margin:0;line-height:1.45">
+        Para usar como aplicativo no iPhone/iPad: toque em <strong>Compartilhar</strong> (quadrado com seta) e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+    </div>
   </form>
 </section>
 
@@ -7477,6 +7492,45 @@ async function paginaDesempenho(alunoInicial) {
 const linkLancamento = location.hash.match(/^#lancar-([0-9a-f-]{36})$/);
 if (linkLancamento) paginaPublica(linkLancamento[1]);
 else if (!location.hash.includes('type=recovery')) iniciar();
+</script>
+
+<script>
+// =====================================================================
+// APP INSTALÁVEL (PWA) — bloco separado: se algo falhar aqui, o sistema
+// continua funcionando normalmente. O service worker (sw.js) NÃO guarda
+// nenhum dado do Supabase no aparelho.
+// =====================================================================
+(() => {
+  try {
+    const seguro = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+    if ('serviceWorker' in navigator && seguro) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (instalado) return;
+    const caixa = document.getElementById('instalar-app'), botao = document.getElementById('instalar-botao');
+    if (!caixa || !botao) return;
+    // Android / Chrome / Edge: o navegador avisa que dá para instalar
+    let pedido = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); pedido = e;
+      caixa.classList.remove('escondido'); botao.classList.remove('escondido');
+    });
+    botao.onclick = async () => {
+      if (!pedido) return;
+      pedido.prompt();
+      try { await pedido.userChoice; } catch (e) {}
+      pedido = null; caixa.classList.add('escondido');
+    };
+    window.addEventListener('appinstalled', () => caixa.classList.add('escondido'));
+    // iPhone / iPad (Safari): não há botão automático, então mostra a instrução
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) {
+      caixa.classList.remove('escondido'); botao.classList.add('escondido');
+      document.getElementById('instalar-ios').classList.remove('escondido');
+    }
+  } catch (e) { /* nunca atrapalha o sistema */ }
+})();
 </script>
 </body>
 </html>
