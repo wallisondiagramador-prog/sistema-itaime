@@ -267,6 +267,8 @@
   .ol-rank tr.p1 td { background: #fff6d6; } .ol-rank tr.p2 td { background: #f1f3f4; } .ol-rank tr.p3 td { background: #f8ebe0; }
   .ol-rank tr.sem td { color: var(--suave); }
   @media print { .ol-rank tr.p1 td, .ol-rank tr.p2 td, .ol-rank tr.p3 td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  .rs-caixa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin: 8px 0 12px; }
+  .rs-caixa small { display: block; color: var(--suave); font-size: 12px; } .rs-senha { font-family: monospace; font-size: 18px; letter-spacing: .5px; }
   .lemb-previa { margin: 0 22px 10px; padding: 8px 12px; border-radius: 8px; background: var(--fundo); color: var(--suave); font-size: 13px; }
   .lemb-publico { display: flex; flex-wrap: wrap; gap: 6px 16px; } .lemb-publico label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
   .botao-whats { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 99px; background: #25d366; color: #fff;
@@ -893,12 +895,14 @@ $('#form-login').onsubmit = async (e) => {
       }
       const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
       if (error) throw error;
-      mensagem('Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Veja também a caixa de spam.');
+      mensagem('Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador para redefinir a sua senha.');
       return;
     }
     if (modoLogin === 'nova') {
       const { error } = await db.auth.updateUser({ password });
       if (error) throw error;
+      try { await db.rpc('senha_trocada'); } catch (e) { /* banco sem o 36 */ }
+      estado.trocandoSenha = false;
       history.replaceState(null, '', location.pathname);
       mudarModo('entrar');
       return iniciar();
@@ -919,6 +923,7 @@ $('#form-login').onsubmit = async (e) => {
       /Invalid login/i.test(t) ? 'E-mail ou senha incorretos.' :
       /not confirmed/i.test(t) ? 'Seu e-mail ainda não foi confirmado. Procure o e-mail de confirmação (veja também o spam).' :
       /already registered/i.test(t) ? 'Este e-mail já tem senha. Use a aba "Entrar".' :
+      /different from the old|should be different/i.test(t) ? 'A senha nova precisa ser diferente da senha temporária.' :
       /at least|password/i.test(t) ? 'A senha precisa ter pelo menos 8 caracteres.' :
       /rate limit/i.test(t) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' :
       'Não foi possível entrar: ' + t, true);
@@ -952,6 +957,12 @@ async function iniciar() {
     await db.auth.signOut();
     return;
   }
+
+  // senha temporária dada pelo administrador: obriga a criar uma senha nova antes de entrar
+  try { const r = await db.rpc('preciso_trocar_senha'); if (!r.error && r.data === true) {
+    mostrar('#tela-login'); mudarModo('nova'); estado.trocandoSenha = true; $('#senha').value = '';
+    mensagem('Sua senha foi redefinida pelo administrador. Crie agora a sua senha nova (mínimo 8 caracteres, diferente da temporária).');
+    return; } } catch (e) { /* banco sem o 36: segue */ }
 
   $('#nome-usuario').textContent = estado.nome;
   $('#papel-usuario').textContent = NOMES_PAPEL[papel];
@@ -2970,7 +2981,7 @@ async function painelUsuarios() {
     </div>
     <div class="painel">
       <h3>Usuários (${equipe.length})</h3>
-      <div class="rolavel"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Permissões</th><th>Ativo</th><th></th></tr></thead><tbody>
+      <div class="rolavel"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Permissões</th><th title="Desmarque para tirar o acesso (a pessoa sai do sistema)">Acesso</th><th></th></tr></thead><tbody>
       ${equipe.map(p => { const eu = p.email === estado.email;
         return `<tr><td><input type="text" value="${esc(p.nome)}" data-email="${esc(p.email)}" data-campo="nome" style="min-width:160px"></td>
         <td>${esc(p.email)}${p.email === EMAIL_MASTER ? ' <span class="status aberta">conta principal</span>' : ''}</td>
@@ -2979,7 +2990,9 @@ async function painelUsuarios() {
         <td>${resumoPerm(p)}</td>
         <td><input type="checkbox" data-email="${esc(p.email)}" data-campo="ativo" ${p.ativo ? 'checked' : ''} ${eu ? 'disabled' : ''}></td>
         <td style="white-space:nowrap">${['admin', 'pendente'].includes(p.papel) ? '' : `<button class="botao leve pequeno" data-perm="${esc(p.email)}">Permissões…</button>`}
-          ${eu || ['admin', 'pendente'].includes(p.papel) || !p.ativo ? '' : `<button class="botao leve pequeno" data-ver-como="${esc(p.email)}" title="Ver a plataforma como esta pessoa vê">👁 Ver como</button>`}</td></tr>`; }).join('')}
+          ${eu || ['admin', 'pendente'].includes(p.papel) || !p.ativo ? '' : `<button class="botao leve pequeno" data-ver-como="${esc(p.email)}" title="Ver a plataforma como esta pessoa vê">👁 Ver como</button>`}
+          ${eu ? '' : `<button class="botao leve pequeno" data-senha="${esc(p.email)}" title="Dar uma senha temporária para quem esqueceu a senha">🔑 Redefinir senha</button>`}
+          ${p.trocar_senha ? '<span class="status" title="Ainda não entrou para criar a senha nova">senha temporária</span>' : ''}</td></tr>`; }).join('')}
       </tbody></table></div>
       <div id="msg-equipe" class="aviso escondido"></div>
       <div class="barra" style="margin-top:14px;flex-wrap:wrap">
@@ -3007,16 +3020,55 @@ async function painelUsuarios() {
   document.querySelectorAll('#painel-corpo [data-campo]').forEach(el => el.onchange = async () => {
     const valor = el.dataset.campo === 'ativo' ? el.checked : el.value.trim();
     if (el.dataset.campo === 'nome' && !valor) return msg('#msg-equipe', 'O nome não pode ficar vazio.', true);
+    if (el.dataset.campo === 'ativo' && !valor && !confirm(`Tirar o acesso de ${el.dataset.email}?\nA pessoa sai do sistema em todos os aparelhos e não consegue mais entrar. Nada dela é apagado; para devolver o acesso é só marcar de novo.`)) { el.checked = true; return; }
     const { error } = await db.from('equipe').update({ [el.dataset.campo]: valor }).eq('email', el.dataset.email);
     if (error) return msg('#msg-equipe', 'Não foi possível salvar: ' + error.message, true);
     if (el.dataset.campo === 'papel') return painelUsuarios();
+    if (el.dataset.campo === 'ativo') {
+      if (!valor) await db.rpc('admin_encerrar_sessoes', { p_email: el.dataset.email });
+      return msg('#msg-equipe', valor ? `Acesso devolvido para ${el.dataset.email}.` : `Acesso de ${el.dataset.email} retirado: a pessoa saiu do sistema e não consegue mais entrar.`);
+    }
     msg('#msg-equipe', 'Alteração salva.');
   });
   document.querySelectorAll('[data-perm]').forEach(b => b.onclick = () => editarPermissoes(equipe.find(p => p.email === b.dataset.perm)));
+  document.querySelectorAll('[data-senha]').forEach(b => b.onclick = () => redefinirSenha(equipe.find(p => p.email === b.dataset.senha)));
   document.querySelectorAll('[data-ver-como]').forEach(b => b.onclick = () => verComo(equipe.find(p => p.email === b.dataset.verComo)));
   $('#ver-como-papel-ok').onclick = () => verComo({ papel: $('#ver-como-papel').value, permissoes: null });
 }
 
+// senha temporária: o administrador passa para a pessoa, que é obrigada a trocar ao entrar
+function senhaAleatoria() {
+  const letras = 'abcdefghjkmnpqrstuvwxyz', num = '23456789';
+  const r = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  const pedaco = (src, n) => Array.from({ length: n }, () => src[r(src.length)]).join('');
+  return `Itaime-${pedaco(num, 4)}-${pedaco(letras, 4)}`;
+}
+function redefinirSenha(p) {
+  const erro = modalForm('Redefinir senha', `${p.nome || ''} · ${p.email}`, `
+    <div class="largo"><p class="subtitulo" style="margin:0">A pessoa vai entrar com a senha temporária abaixo e o sistema vai pedir para ela criar uma senha nova na hora.
+      Ela sai do sistema nos aparelhos em que estiver aberto. A senha temporária não fica guardada no sistema: anote ou copie antes de fechar.</p></div>
+    <div class="largo"><label for="rs-senha">Senha temporária</label>
+      <div class="linha-acao" style="margin:4px 0 0"><input type="text" id="rs-senha" value="${senhaAleatoria()}" autocomplete="off" spellcheck="false" style="flex:1;font-family:monospace;font-size:16px">
+      <button class="botao leve" type="button" id="rs-outra">Gerar outra</button></div></div>`, true);
+  $('#form-salvar').textContent = 'Redefinir senha';
+  $('#rs-outra').onclick = () => { $('#rs-senha').value = senhaAleatoria(); };
+  $('#form-salvar').onclick = async (e) => {
+    const senha = $('#rs-senha').value.trim();
+    if (senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.');
+    e.target.disabled = true;
+    const { error } = await db.rpc('admin_redefinir_senha', { p_email: p.email, p_senha: senha });
+    if (error) { e.target.disabled = false; return erro(/function|schema cache/i.test(error.message) ? 'Falta rodar no banco o arquivo 36_redefinir_senha.sql.' : error.message); }
+    const msgTxt = `Olá${p.nome ? ', ' + p.nome.split(' ')[0] : ''}! Sua senha do Sistema ITA-IME foi redefinida.\nEntre com o e-mail ${p.email} e a senha temporária: ${senha}\nO sistema vai pedir para você criar uma senha nova.\n${location.origin + location.pathname}`;
+    $('#ficha').innerHTML = `<div class="modal-topo"><div><h2>Senha redefinida</h2><span class="etiqueta">${esc(p.nome || p.email)}</span></div><button class="fechar" id="rs-fechar" aria-label="Fechar">×</button></div>
+      <div class="secao"><p>Passe para a pessoa (de preferência pessoalmente ou por mensagem direta):</p>
+        <div class="rs-caixa"><div><small>E-mail</small><strong>${esc(p.email)}</strong></div><div><small>Senha temporária</small><strong class="rs-senha">${esc(senha)}</strong></div></div>
+        <div class="linha-acao"><button class="botao" id="rs-copiar">Copiar mensagem</button><button class="botao leve" id="rs-ok">Pronto</button></div>
+        <p class="subtitulo">Ao entrar, ela vai ser obrigada a criar uma senha nova. Até lá aparece "senha temporária" ao lado do nome dela.</p></div>`;
+    const fechar = () => { fecharFicha(); paginaEquipe('usuarios'); };
+    $('#rs-fechar').onclick = fechar; $('#rs-ok').onclick = fechar;
+    $('#rs-copiar').onclick = async (ev) => { try { await navigator.clipboard.writeText(msgTxt); ev.target.textContent = 'Copiada ✓'; } catch (x) { prompt('Copie a mensagem:', msgTxt.replace(/\n/g, ' ')); } };
+  };
+}
 function editarPermissoes(p) {
   const padrao = PERM_PADRAO[p.papel] || {}, atual = permEfetiva(p);
   $('#fundo-ficha').classList.remove('escondido'); $('#ficha').classList.add('largo');
