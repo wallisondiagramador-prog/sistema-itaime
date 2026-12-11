@@ -229,7 +229,10 @@
     .topo > .usuario { order: 3; }
     .topo > #sair { order: 4; padding: 8px 12px; }
     nav { display: none; order: 5; flex: 1 1 100%; flex-direction: column; flex-wrap: nowrap; gap: 2px;
-      max-height: calc(100vh - 70px); overflow-y: auto; padding: 6px 0 10px; border-top: 1px solid var(--borda); }
+      max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+      padding: 6px 0 10px; border-top: 1px solid var(--borda); }
+    /* com o menu aberto, a página de trás fica parada (não rola junto) */
+    body.menu-travado { position: fixed; left: 0; right: 0; overflow: hidden; }
     header.menu-aberto nav { display: flex; }
     nav button { text-align: left; font-size: 16px; padding: 12px 14px; }
   }
@@ -1133,12 +1136,26 @@ async function recarregarMatriculas() {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { fecharMenu(); irPara(b.dataset.pagina); });
 // menu do celular/tablet: abre e fecha a lista das abas
-function fecharMenu() { const h = document.querySelector('#tela-sistema header'); h?.classList.remove('menu-aberto'); $('#menu-botao')?.setAttribute('aria-expanded', 'false'); }
+// trava a rolagem da página de trás enquanto o menu está aberto (no iPhone só "overflow: hidden" não basta)
+let rolagemAntesMenu = 0;
+function travarFundo(travar) {
+  const b = document.body;
+  if (travar && !b.classList.contains('menu-travado')) {
+    rolagemAntesMenu = window.scrollY; b.style.top = -rolagemAntesMenu + 'px'; b.classList.add('menu-travado');
+  } else if (!travar && b.classList.contains('menu-travado')) {
+    b.classList.remove('menu-travado'); b.style.top = ''; window.scrollTo(0, rolagemAntesMenu);
+  }
+}
+function fecharMenu() { const h = document.querySelector('#tela-sistema header'); h?.classList.remove('menu-aberto'); $('#menu-botao')?.setAttribute('aria-expanded', 'false'); travarFundo(false); }
 $('#menu-botao').onclick = (e) => {
   e.stopPropagation();
-  const h = document.querySelector('#tela-sistema header'), aberto = h.classList.toggle('menu-aberto');
-  $('#menu-botao').setAttribute('aria-expanded', String(aberto));
+  const h = document.querySelector('#tela-sistema header'), abrir = !h.classList.contains('menu-aberto');
+  if (abrir) travarFundo(true);          // guarda a posição antes de o menu mudar a altura do topo
+  h.classList.toggle('menu-aberto', abrir);
+  $('#menu-botao').setAttribute('aria-expanded', String(abrir));
+  if (!abrir) travarFundo(false);
 };
+window.addEventListener('resize', () => { if (window.innerWidth > 900) fecharMenu(); });
 document.addEventListener('click', (e) => { if (!e.target.closest('#tela-sistema header')) fecharMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
 $('#sair-simulacao').onclick = sairSimulacao;
