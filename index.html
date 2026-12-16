@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- SEGURANÇA: o navegador só carrega scripts, imagens e conexões destas origens (bloqueia script malicioso vindo de outro lugar) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://xryueflxtsmphqevdoir.supabase.co; connect-src 'self' https://xryueflxtsmphqevdoir.supabase.co wss://xryueflxtsmphqevdoir.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://xryueflxtsmphqevdoir.supabase.co; connect-src 'self' https://xryueflxtsmphqevdoir.supabase.co wss://xryueflxtsmphqevdoir.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema ITA-IME</title>
@@ -416,6 +416,7 @@
   .perm-tabela td, .perm-tabela th { padding: 8px 10px; vertical-align: middle; }
   .perm-tabela tr.perm-mudou td { background: #fff7e6; }
   .hist-tabela td { vertical-align: top; font-size: 13.5px; }
+  .seg-bloco { margin-bottom: 30px; } .seg-bloco h2 { font-size: 18px; } .seg-bloco .linha-acao { margin-top: 12px; }
   .hist-mudou div { margin: 1px 0; } .hist-mudou b { font-weight: 600; color: var(--suave); }
   .acao-hist { font-weight: 700; } .acao-hist.criou { color: var(--verde); } .acao-hist.alterou { color: #9a6a00; } .acao-hist.apagou { color: var(--erro); }
   .ol-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: #eef0ed; color: var(--texto); letter-spacing: .3px; }
@@ -716,6 +717,7 @@
     <input id="email" type="email" autocomplete="username" required>
     <label for="senha">Senha</label>
     <input id="senha" type="password" autocomplete="current-password" minlength="8" required>
+    <div id="captcha" class="escondido" style="margin:4px 0 10px"></div>
     <button class="botao cheio" id="botao-login" type="submit">Entrar</button>
     <button type="button" class="link" id="esqueci">Esqueci minha senha</button>
     <div id="msg-login" class="aviso escondido"></div>
@@ -778,7 +780,13 @@
 // (Row Level Security) do banco. NUNCA coloque aqui a chave "secret".
 // =====================================================================
 const SUPABASE_URL = 'https://xryueflxtsmphqevdoir.supabase.co';
+// SEGURANÇA: o sistema não abre dentro de outro site (proteção contra "clickjacking")
+if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch (e) { document.documentElement.innerHTML = ''; } }
 const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_tMp35-YZV9F0KmQnd_DVQg_P2tHLJGU';
+// SEGURANÇA: verificação "não sou robô" (Cloudflare Turnstile, gratuito) na tela de entrada.
+// Fica desligada enquanto esta chave estiver vazia. Para ligar: criar o site no Turnstile, colar aqui a
+// "Site Key" (pública) e colar a "Secret Key" no Supabase (Authentication → Attack Protection → CAPTCHA).
+const TURNSTILE_CHAVE = '';
 const ANO_LETIVO = 2026;
 // frequência conta por ano do calendário: em 1º de janeiro começa do zero (o ano anterior fica guardado)
 const anoFreq = () => Number(hojeLocal().slice(0, 4));
@@ -897,6 +905,16 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const iniciais = (nome) => nome.split(' ').filter(p => p.length > 2).slice(0, 2).map(p => p[0]).join('');
 const telefone = (t) => !t ? '' : t.length === 11 ? `(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0,2)}) ${t.slice(2,6)}-${t.slice(6)}` : t;
 const cpf = (c) => c && c.length === 11 ? `${c.slice(0,3)}.${c.slice(3,6)}.${c.slice(6,9)}-${c.slice(9)}` : (c || '');
+// SEGURANÇA (LGPD): documentos aparecem mascarados até a pessoa pedir para ver; a consulta fica registrada
+const mascaraCpf = (c) => { const d = String(c || '').replace(/\D/g, ''); return d.length === 11 ? `•••.${d.slice(3, 6)}.${d.slice(6, 9)}-••` : (c ? '••••••' : ''); };
+const mascaraRg = (r) => { const t = String(r || ''); return t ? '•'.repeat(Math.max(t.length - 3, 3)) + t.slice(-3) : ''; };
+function registrarConsulta(alunoId, oQue) {
+  if (estado.simulando || !['admin', 'coordenacao'].includes(estado.papel)) return;
+  const chave = alunoId + ':' + oQue, ja = (estado.consultasFeitas ||= new Map());
+  if (ja.has(chave) && Date.now() - ja.get(chave) < 10 * 60 * 1000) return;   // a mesma consulta conta uma vez a cada 10 min
+  ja.set(chave, Date.now());
+  try { Promise.resolve(db.from('acessos_sensiveis').insert({ aluno_id: alunoId, o_que: oQue })).catch(() => {}); } catch (e) { /* sem registro */ }
+}
 const cep = (c) => c && c.length === 8 ? `${c.slice(0,5)}-${c.slice(5)}` : (c || '');
 const data = (d) => d ? d.split('-').reverse().join('/') : '';
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
@@ -928,7 +946,7 @@ function mudarModo(modo) {
   $('label[for=email]').classList.toggle('escondido', modo === 'nova');
   $('#email').classList.toggle('escondido', modo === 'nova');
   $('#email').required = modo !== 'nova';
-  $('label[for=senha]').textContent = modo === 'nova' ? 'Nova senha (mínimo 8 caracteres)' : 'Senha';
+  $('label[for=senha]').textContent = modo === 'nova' ? 'Nova senha (mínimo 8 caracteres, com letras e números)' : modo === 'criar' ? 'Crie uma senha (mínimo 8 caracteres, com letras e números)' : 'Senha';
   $('#esqueci').textContent = modo === 'recuperar' ? 'Voltar para entrar' : 'Esqueci minha senha';
   $('#msg-login').classList.add('escondido');
 }
@@ -948,6 +966,30 @@ db.auth.onAuthStateChange((evento) => {
 const TENTATIVAS_MAX = 5, ESPERA_MS = 5 * 60 * 1000;
 const lerTentativas = () => { try { return JSON.parse(localStorage.getItem('itaime-tentativas') || '{}'); } catch (e) { return estado.tentativas || {}; } };
 const gravarTentativas = (v) => { estado.tentativas = v; try { localStorage.setItem('itaime-tentativas', JSON.stringify(v)); } catch (e) { /* só memória */ } };
+// "não sou robô": só carrega se houver chave
+let captchaId = null;
+async function prepararCaptcha() {
+  if (!TURNSTILE_CHAVE || captchaId !== null) return;
+  try {
+    await carregarScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
+    $('#captcha').classList.remove('escondido');
+    captchaId = turnstile.render('#captcha', { sitekey: TURNSTILE_CHAVE, language: 'pt-br', theme: 'light' });
+  } catch (e) { /* sem captcha: o Supabase recusa e a mensagem pede para tentar de novo */ }
+}
+const tokenCaptcha = () => { try { return TURNSTILE_CHAVE && window.turnstile ? turnstile.getResponse(captchaId) || undefined : undefined; } catch (e) { return undefined; } };
+const reiniciarCaptcha = () => { try { if (window.turnstile && captchaId !== null) turnstile.reset(captchaId); } catch (e) { /* nada */ } };
+if (TURNSTILE_CHAVE) setTimeout(prepararCaptcha, 0);
+const senhaForte = (x) => String(x).length >= 8 && /[a-zA-Z]/.test(x) && /\d/.test(x);
+// SEGURANÇA: registro de entradas (o administrador vê em Painel → Segurança). Falhar aqui nunca atrapalha o uso.
+const aparelhoCurto = () => { const u = navigator.userAgent || ''; return ((/Android|iPhone|iPad|Windows|Mac OS|Linux/.exec(u) || ['?'])[0] + ' · ' + ((/Edg|OPR|Chrome|Firefox|Safari/.exec(u) || ['?'])[0])).replace('Edg', 'Edge').replace('OPR', 'Opera'); };
+function registrarEntrada(tipo, email) {
+  try {
+    const q = ['senha_errada', 'bloqueado'].includes(tipo)
+      ? db.rpc('registrar_falha_entrada', { p_email: email || '', p_tipo: tipo, p_aparelho: aparelhoCurto() })
+      : db.from('registro_entradas').insert({ email: (email || estado.email || '').toLowerCase(), tipo, aparelho: aparelhoCurto() });
+    return Promise.resolve(q).catch(() => {});
+  } catch (e) { return Promise.resolve(); }
+}
 function bloqueioLogin() { const t = lerTentativas(); return t.ate && t.ate > Date.now() ? t.ate : 0; }
 function erroDeSenha() {
   const t = lerTentativas(), n = (t.n || 0) + 1;
@@ -961,6 +1003,8 @@ $('#form-login').onsubmit = async (e) => {
   const ate = modoLogin === 'entrar' ? bloqueioLogin() : 0;
   if (ate) return mensagem(`Muitas tentativas com senha errada. Por segurança, espere ${Math.ceil((ate - Date.now()) / 60000)} min para tentar de novo, ou peça ao administrador para redefinir a sua senha.`, true);
   if (email.length > 254 || password.length > 128) return mensagem('E-mail ou senha longos demais.', true);
+  if (['criar', 'nova'].includes(modoLogin) && !senhaForte(password))
+    return mensagem('A senha precisa ter pelo menos 8 caracteres, com letras e números.', true);
   $('#botao-login').disabled = true;
   try {
     if (modoLogin === 'recuperar') {
@@ -968,7 +1012,7 @@ $('#form-login').onsubmit = async (e) => {
         mensagem('A recuperação de senha funciona na versão online do sistema. Por enquanto, peça ajuda ao administrador.', true);
         return;
       }
-      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken: tokenCaptcha() });
       if (error) throw error;
       mensagem('Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador para redefinir a sua senha.');
       return;
@@ -983,21 +1027,23 @@ $('#form-login').onsubmit = async (e) => {
       return iniciar();
     }
     if (modoLogin === 'criar') {
-      const { data: r, error } = await db.auth.signUp({ email, password });
+      const { data: r, error } = await db.auth.signUp({ email, password, options: { captchaToken: tokenCaptcha() } });
       if (error) throw error;
       if (r.session) return iniciar();
       mensagem('Pronto! Enviamos um e-mail de confirmação. Clique no link do e-mail e depois volte aqui e use "Entrar".');
     } else {
-      const { error } = await db.auth.signInWithPassword({ email, password });
+      const { error } = await db.auth.signInWithPassword({ email, password, options: { captchaToken: tokenCaptcha() } });
       if (error) {
         if (/Invalid login/i.test(error.message)) {
           const resta = erroDeSenha();
+          registrarEntrada(resta > 0 ? 'senha_errada' : 'bloqueado', email);
           throw new Error(resta > 0 ? `E-mail ou senha incorretos. ${resta === 1 ? 'Mais 1 tentativa' : `Mais ${resta} tentativas`} antes de uma pausa de 5 minutos.`
             : 'E-mail ou senha incorretos. Por segurança, espere 5 minutos para tentar de novo.');
         }
         throw error;
       }
       gravarTentativas({});
+      registrarEntrada('entrou', email);
       await iniciar();
     }
   } catch (err) {
@@ -1008,17 +1054,21 @@ $('#form-login').onsubmit = async (e) => {
       /Invalid login/i.test(t) ? 'E-mail ou senha incorretos.' :
       /not confirmed/i.test(t) ? 'Seu e-mail ainda não foi confirmado. Procure o e-mail de confirmação (veja também o spam).' :
       /already registered/i.test(t) ? 'Este e-mail já tem senha. Use a aba "Entrar".' :
+      /Database error saving new user|EMAIL_FORA_DA_EQUIPE/i.test(t) ? 'Este e-mail não está cadastrado na equipe. Peça ao administrador para cadastrar você antes do primeiro acesso.' :
+      /weak|at least one character|should contain/i.test(t) ? 'A senha precisa ter pelo menos 8 caracteres, com letras e números.' :
       /different from the old|should be different/i.test(t) ? 'A senha nova precisa ser diferente da senha temporária.' :
-      /at least|password/i.test(t) ? 'A senha precisa ter pelo menos 8 caracteres.' :
+      /at least|password/i.test(t) ? 'A senha precisa ter pelo menos 8 caracteres, com letras e números.' :
+      /captcha/i.test(t) ? 'Confirme a verificação "não sou robô" e tente de novo.' :
       /rate limit|too many/i.test(t) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' :
       /Failed to fetch|network|Load failed/i.test(t) ? 'Sem conexão com o servidor. Confira a internet e tente de novo.' :
       'Não foi possível entrar agora. Tente de novo em instantes; se continuar, avise o administrador.', true);
   } finally {
     $('#botao-login').disabled = false;
+    reiniciarCaptcha();
   }
 };
 
-$('#sair').onclick = async () => { await db.auth.signOut({ scope: 'local' }); location.reload(); };
+$('#sair').onclick = async () => { await registrarEntrada('saiu'); await db.auth.signOut({ scope: 'local' }); location.reload(); };
 
 // SEGURANÇA: sessão que expira. O acesso (JWT) do Supabase vale 1 hora e é renovado sozinho
 // enquanto a pessoa usa; se ficar 30 minutos sem mexer no sistema, a sessão é encerrada.
@@ -1027,6 +1077,7 @@ let ultimoUso = Date.now();
 ['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true, capture: true }));
 async function conferirInatividade() {
   if (Date.now() - ultimoUso < INATIVIDADE_MS || $('#tela-sistema').classList.contains('escondido')) return;
+  await registrarEntrada('inatividade');
   try { await db.auth.signOut({ scope: 'local' }); } catch (e) { /* já saiu */ }
   fecharFicha(); mostrar('#tela-login'); mudarModo('entrar');
   mensagem('Sua sessão foi encerrada depois de 30 minutos sem uso. Entre de novo para continuar.');
@@ -1675,14 +1726,18 @@ async function abrirFicha(id, aba) {
       ${a.data_nascimento !== undefined ? campo('Data de nascimento', data(a.data_nascimento)) : ''}
     </div></div>
     ${completo ? `
-      <div class="secao"><h3>Documentos e endereço</h3><div class="campos">
-        ${campo('RG', a.rg)}${campo('CPF', cpf(a.cpf))}
-        ${campo('Endereço', a.endereco)}${campo('Bairro', a.bairro)}${campo('CEP', cep(a.cep))}${campo('Cidade', a.cidade)}
-      </div></div>
+      <div class="secao"><h3>Documentos e endereço</h3>
+        ${estado.revelados?.has(id) ? `<div class="campos">
+          ${campo('RG', a.rg)}${campo('CPF', cpf(a.cpf))}
+          ${campo('Endereço', a.endereco)}${campo('Bairro', a.bairro)}${campo('CEP', cep(a.cep))}${campo('Cidade', a.cidade)}
+        </div>` : `<div class="campos">${campo('RG', mascaraRg(a.rg))}${campo('CPF', mascaraCpf(a.cpf))}${campo('Endereço', a.endereco ? '••••••' : '')}</div>
+          <button class="botao leve pequeno" id="revelar-docs" style="margin-top:10px">Mostrar documentos e endereço</button>
+          <p class="subtitulo" style="margin:6px 0 0">Por segurança (LGPD), cada consulta fica registrada para o administrador.</p>`}
+      </div>
       ${responsaveis.map(r => `
         <div class="secao"><h3>Responsável</h3><div class="campos">
           ${campo('Nome', r.nome)}${campoFone('Telefone', r.telefone)}
-          ${campo('Endereço', r.endereco)}${campo('Bairro', r.bairro)}${campo('CEP', cep(r.cep))}
+          ${estado.revelados?.has(id) ? `${campo('Endereço', r.endereco)}${campo('Bairro', r.bairro)}${campo('CEP', cep(r.cep))}` : ''}
         </div></div>`).join('')}
       ${pendencias.length ? `<div class="secao"><h3>Pendências no cadastro</h3>
         ${pendencias.map(p => `<div class="pendencia">${esc(p.problema)}${p.valor ? ` — <em>${esc(p.valor)}</em>` : ''}</div>`).join('')}</div>` : ''}
@@ -1691,7 +1746,13 @@ async function abrirFicha(id, aba) {
   $('#ficha .fechar').onclick = fecharFicha;
   htmlOlimpiadasAluno(id).then(h => { if (h && $('#ficha-olimp')) $('#ficha-olimp').outerHTML = h; }).catch(() => {});
   if ($('#ver-boletim')) $('#ver-boletim').onclick = async () => { await carregarCortes(); mostrarBoletim(a, notasAluno || [], topo, id, freq, faltasDatas); };
-  if ($('#editar-aluno')) $('#editar-aluno').onclick = () => mostrarEdicao(id, a, responsaveis, matricula, topo);
+  if ($('#editar-aluno')) $('#editar-aluno').onclick = () => { registrarConsulta(id, 'edicao'); mostrarEdicao(id, a, responsaveis, matricula, topo); };
+  if ($('#revelar-docs')) $('#revelar-docs').onclick = async () => {
+    (estado.revelados ||= new Set()).add(id);
+    registrarConsulta(id, 'documentos');
+    const rolagem = $('#ficha').scrollTop;
+    await abrirFicha(id); $('#ficha').scrollTop = rolagem;
+  };
   const abrirOcorrencias = () => mostrarOcorrencias({ a, basico, ocorrencias, atendimentos, topo, id, responsaveis, nomeTurmaAluno: turma?.nome || '' });
   if ($('#ver-ocorrencias')) $('#ver-ocorrencias').onclick = abrirOcorrencias;
   if ($('#ver-desempenho')) $('#ver-desempenho').onclick = () => { fecharFicha(); estado.desempAluno = id; irPara('desempenho', id); };
@@ -2908,12 +2969,16 @@ async function paginaEquipe(aba) {
       <button data-aba-painel="usuarios" class="${aba === 'usuarios' ? 'ativa' : ''}">Usuários e permissões</button>
       <button data-aba-painel="historico" class="${aba === 'historico' ? 'ativa' : ''}">Histórico de alterações</button>
       <button data-aba-painel="lembretes" class="${aba === 'lembretes' ? 'ativa' : ''}">Lembretes</button>
-      <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button></div>
+      <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button>
+      <button data-aba-painel="seguranca" class="${aba === 'seguranca' ? 'ativa' : ''}">Segurança</button>
+      <button data-aba-painel="lgpd" class="${aba === 'lgpd' ? 'ativa' : ''}">Privacidade (LGPD)</button></div>
     <div id="painel-corpo"><div class="carregando">Carregando…</div></div>`;
   document.querySelectorAll('[data-aba-painel]').forEach(b => b.onclick = () => paginaEquipe(b.dataset.abaPainel));
   if (aba === 'historico') return painelHistorico();
   if (aba === 'copia') return painelCopia();
   if (aba === 'lembretes') return painelLembretes();
+  if (aba === 'seguranca') return painelSeguranca();
+  if (aba === 'lgpd') return painelLgpd();
   return painelUsuarios();
 }
 async function painelLembretes() {
@@ -2996,7 +3061,8 @@ const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 
   'equipe', 'professores', 'ciclos', 'ciclo_nms', 'planilhas', 'questoes', 'notas_questao', 'segunda_chamada', 'sem_multiplicador',
   'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
   'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
-  'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'lembretes', 'lembretes_vistos', 'copias_seguranca', 'historico'];
+  'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'lembretes', 'lembretes_vistos', 'copias_seguranca', 'historico',
+  'acessos_sensiveis', 'registro_entradas', 'revisoes_acesso'];
 // tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
 const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
   sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
@@ -3043,20 +3109,140 @@ window.copiaParaDrive = async () => {
   await registrarCopia(c, 'automatica');
   return { nome: c.nome, tabelas: c.tabelas, linhas: c.linhas, falhas: c.falhas, tamanho: window.__copia.length };
 };
+// ---------- Segurança: revisão de acessos, sessões, entradas e consultas a dados sensíveis ----------
+const TIPOS_ENTRADA = { entrou: ['Entrou', ''], saiu: ['Saiu', ''], inatividade: ['Saiu por inatividade', ''], senha_errada: ['Senha errada', 'erro'], bloqueado: ['Bloqueado 5 min', 'erro'] };
+const quandoCurto = (d) => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const aparelhoDe = (ua) => { const u = String(ua || ''); if (!u) return '—'; if (u.length < 40) return u;
+  return ((/Android|iPhone|iPad|Windows|Mac OS|Linux/.exec(u) || ['?'])[0] + ' · ' + ((/Edg|OPR|Chrome|Firefox|Safari/.exec(u) || ['?'])[0])).replace('Edg', 'Edge').replace('OPR', 'Opera'); };
+async function ultimaRevisaoAcessos() {
+  const { data } = await db.from('revisoes_acesso').select('feita_em, feita_por').order('feita_em', { ascending: false }).limit(1);
+  return data?.[0] || null;
+}
+async function painelSeguranca() {
+  const [{ data: eq }, revisao, { data: sess, error: eSess }, { data: ents }, { data: cons }] = await Promise.all([
+    db.from('equipe').select('email, nome, papel, ativo').order('nome'),
+    ultimaRevisaoAcessos(),
+    db.rpc('sessoes_abertas'),
+    db.from('registro_entradas').select('*').order('em', { ascending: false }).limit(150),
+    db.from('acessos_sensiveis').select('*').order('em', { ascending: false }).limit(150)]);
+  if (eSess && /código|atualizada/.test(eSess.message)) { $('#painel-corpo').innerHTML = `<div class="aviso erro">Falta rodar no banco o arquivo 38_seguranca_registros.sql.</div>`; return; }
+  const nome = new Map((eq || []).map(e => [e.email, e.nome]));
+  const quem = (email) => esc(nome.get(email) || email || '—');
+  const diasRev = revisao ? Math.floor((Date.now() - new Date(revisao.feita_em)) / 864e5) : null;
+  const ultimaEntrada = new Map();
+  (ents || []).filter(e => e.tipo === 'entrou').forEach(e => { if (!ultimaEntrada.has(e.email)) ultimaEntrada.set(e.email, e.em); });
+  const sessPor = new Map(); (sess || []).forEach(x => sessPor.set(x.email, (sessPor.get(x.email) || 0) + 1));
+  const falhas24 = (ents || []).filter(e => ['senha_errada', 'bloqueado'].includes(e.tipo) && Date.now() - new Date(e.em) < 864e5);
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Revisão dos acessos</h2>
+      <p class="subtitulo">A cada 6 meses, confira quem tem acesso e com qual papel. Tire o acesso de quem saiu da escola (aba Usuários e permissões).</p>
+      <div class="aviso ${diasRev === null || diasRev > 180 ? 'erro' : ''}">${revisao ? `Última revisão: <strong>${new Date(revisao.feita_em).toLocaleDateString('pt-BR')}</strong> por ${quem(revisao.feita_por)}.
+        ${diasRev > 180 ? ' Faz mais de 6 meses: revise agora.' : ` Próxima até ${new Date(new Date(revisao.feita_em).getTime() + 180 * 864e5).toLocaleDateString('pt-BR')}.`}` : 'Nenhuma revisão registrada ainda.'}</div>
+      <div class="rolavel"><table class="hist-tabela"><thead><tr><th>Pessoa</th><th>Papel</th><th>Acesso</th><th>Última entrada</th><th>Aparelhos conectados</th></tr></thead><tbody>
+        ${(eq || []).map(e => `<tr><td>${esc(e.nome)}<br><small>${esc(e.email)}</small></td><td>${esc(NOMES_PAPEL?.[e.papel] || e.papel)}</td>
+          <td>${e.ativo ? 'Sim' : '<strong>Não</strong>'}</td><td>${quandoCurto(ultimaEntrada.get(e.email))}</td><td>${sessPor.get(e.email) || 0}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="linha-acao"><button class="botao" id="rev-feita">Revisei os acessos agora</button><span id="rev-msg" class="subtitulo" style="margin:0"></span></div>
+    </div>
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Entradas no sistema</h2>
+      ${falhas24.length >= 5 ? `<div class="aviso erro">${falhas24.length} senhas erradas nas últimas 24 horas. Veja abaixo se é alguém da equipe ou um e-mail estranho.</div>` : ''}
+      <div class="rolavel" style="max-height:360px"><table class="hist-tabela"><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Aparelho</th></tr></thead><tbody>
+        ${(ents || []).map(e => `<tr><td>${quandoCurto(e.em)}</td><td>${quem(e.email)}</td>
+          <td>${TIPOS_ENTRADA[e.tipo]?.[1] ? `<strong style="color:var(--erro)">${TIPOS_ENTRADA[e.tipo][0]}</strong>` : (TIPOS_ENTRADA[e.tipo]?.[0] || esc(e.tipo))}</td><td>${esc(e.aparelho || '—')}</td></tr>`).join('') || '<tr><td colspan="4">Nada registrado ainda.</td></tr>'}
+      </tbody></table></div>
+    </div>
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Aparelhos conectados agora</h2>
+      <p class="subtitulo">Cada linha é um aparelho com acesso aberto. Para desconectar alguém de todos os aparelhos, desmarque e marque de novo o Acesso da pessoa em Usuários e permissões.</p>
+      <div class="rolavel" style="max-height:300px"><table class="hist-tabela"><thead><tr><th>Quem</th><th>Aberto em</th><th>Último uso</th><th>Aparelho</th></tr></thead><tbody>
+        ${(sess || []).map(x => `<tr><td>${quem(x.email)}</td><td>${quandoCurto(x.aberta_em)}</td><td>${quandoCurto(x.ultimo_uso)}</td><td>${esc(aparelhoDe(x.aparelho))}</td></tr>`).join('') || '<tr><td colspan="4">Nenhum.</td></tr>'}
+      </tbody></table></div>
+    </div>
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Consultas a dados sensíveis</h2>
+      <p class="subtitulo">Quem abriu CPF, RG, endereço e responsáveis de um aluno (botão "Mostrar documentos" ou Editar).</p>
+      <div class="rolavel" style="max-height:360px"><table class="hist-tabela"><thead><tr><th>Quando</th><th>Quem</th><th>Aluno</th><th>O quê</th></tr></thead><tbody>
+        ${(cons || []).map(c => `<tr><td>${quandoCurto(c.em)}</td><td>${quem(c.email)}</td><td>${esc(estado.alunos.get(c.aluno_id)?.nome || '—')}</td>
+          <td>${({ documentos: 'Viu documentos', edicao: 'Abriu edição', exportacao: 'Exportou' })[c.o_que] || esc(c.o_que)}</td></tr>`).join('') || '<tr><td colspan="4">Nenhuma consulta ainda.</td></tr>'}
+      </tbody></table></div>
+    </div>`;
+  $('#rev-feita').onclick = async (e) => {
+    e.target.disabled = true;
+    const { error } = await db.from('revisoes_acesso').insert({});
+    if (error) { $('#rev-msg').textContent = error.message; e.target.disabled = false; return; }
+    painelSeguranca();
+  };
+}
+
+// ---------- Privacidade (LGPD): ex-alunos e anonimização ----------
+async function painelLgpd() {
+  const anos = estado.lgpdAnos || 2;
+  const { data: lista, error } = await db.rpc('ex_alunos_lgpd', { p_anos: anos });
+  if (error) { $('#painel-corpo').innerHTML = `<div class="aviso erro">${esc(error.message)}</div>`; return; }
+  const comDados = (lista || []).filter(x => x.tem_dados);
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Dados pessoais de ex-alunos</h2>
+      <p class="subtitulo">A LGPD pede guardar dados pessoais só pelo tempo necessário. Aqui aparecem os ex-alunos (sem matrícula ativa) que saíram há mais tempo.
+        <strong>Anonimizar</strong> apaga CPF, RG, telefone, e-mail, endereço, data de nascimento, foto e o contato dos responsáveis (inclusive do histórico de alterações).
+        Ficam o nome e a vida escolar (turma, notas, frequência, olimpíadas). <strong>Não dá para desfazer.</strong></p>
+      <div class="linha-acao"><label>Ex-alunos sem matrícula há pelo menos
+        <select id="lgpd-anos">${[1, 2, 3, 5].map(n => `<option value="${n}" ${n === anos ? 'selected' : ''}>${n} ano${n > 1 ? 's' : ''}</option>`).join('')}</select></label></div>
+      ${(lista || []).length ? `<div class="rolavel"><table class="hist-tabela"><thead><tr><th>Aluno</th><th>Último ano</th><th>Saída</th><th>Dados pessoais</th><th></th></tr></thead><tbody>
+        ${lista.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.ultimo_ano || '—'}</td><td>${x.saida ? data(x.saida) : '—'}</td>
+          <td>${x.tem_dados ? 'Guardados' : 'Já anonimizado'}</td>
+          <td>${x.tem_dados ? `<button class="botao perigo pequeno" data-anonimizar="${x.aluno_id}" data-nome="${esc(x.nome)}">Anonimizar</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${comDados.length > 1 ? `<div class="linha-acao"><button class="botao perigo" id="lgpd-todos">Anonimizar os ${comDados.length} da lista</button></div>` : ''}`
+      : '<div class="aviso">Nenhum ex-aluno nesse período.</div>'}
+      <div id="lgpd-msg" class="subtitulo"></div>
+    </div>`;
+  $('#lgpd-anos').onchange = (e) => { estado.lgpdAnos = Number(e.target.value); painelLgpd(); };
+  const anonimizar = async (ids) => {
+    let feitos = 0;
+    for (const id of ids) {
+      const { data: foto, error } = await db.rpc('admin_anonimizar_aluno', { p_aluno: id });
+      if (error) { $('#lgpd-msg').textContent = error.message; break; }
+      if (foto) { try { await db.storage.from('fotos').remove([String(foto).replace(/^fotos\//, '')]); } catch (e) { /* a foto some do cadastro mesmo assim */ } }
+      const a = estado.alunos.get(id); if (a) { a.foto = null; estado.fotos.delete(id); }
+      feitos++;
+    }
+    $('#lgpd-msg').textContent = `${feitos} aluno(s) anonimizado(s).`;
+    setTimeout(painelLgpd, 1500);
+  };
+  document.querySelectorAll('[data-anonimizar]').forEach(b => b.onclick = () => {
+    if (!confirm(`Anonimizar ${b.dataset.nome}?\n\nApaga para sempre CPF, RG, contatos, endereço, nascimento, foto e o contato dos responsáveis. Ficam o nome e a vida escolar.\nNão dá para desfazer.`)) return;
+    b.disabled = true; anonimizar([Number(b.dataset.anonimizar)]);
+  });
+  if ($('#lgpd-todos')) $('#lgpd-todos').onclick = (e) => {
+    if (prompt(`Para anonimizar os ${comDados.length} ex-alunos de uma vez, digite ANONIMIZAR:`) !== 'ANONIMIZAR') return;
+    e.target.disabled = true; anonimizar(comDados.map(x => x.aluno_id));
+  };
+}
+
 async function painelCopia() {
-  const { data: ult } = await db.from('copias_seguranca').select('*').order('feita_em', { ascending: false }).limit(8);
-  const ultima = ult?.[0], dias = ultima ? Math.floor((Date.now() - new Date(ultima.feita_em)) / 864e5) : null;
+  const [{ data: todas }, { data: internas }] = await Promise.all([
+    db.from('copias_seguranca').select('*').order('feita_em', { ascending: false }).limit(30),
+    Promise.resolve(db.rpc('copias_internas')).catch(() => ({ data: [] }))]);
+  // o aviso de atraso olha só a cópia baixada (a única que fica fora do Supabase)
+  const ult = (todas || []).filter(c => c.origem === 'manual').slice(0, 8);
+  const ultima = ult[0], dias = ultima ? Math.floor((Date.now() - new Date(ultima.feita_em)) / 864e5) : null;
   $('#painel-corpo').innerHTML = `
     <div class="cartao">
       <h2 style="margin-top:0">Cópia de segurança</h2>
       <p class="subtitulo">Baixa todas as tabelas do sistema num arquivo Excel, uma aba por tabela (alunos, notas, frequência, ocorrências…).
-        Toda semana uma cópia também vai sozinha para a pasta do sistema no Google Drive. O arquivo tem dados pessoais de alunos: guarde só em local da escola.</p>
-      ${ultima ? `<div class="aviso ${dias > 8 ? 'erro' : ''}">Última cópia: <strong>${new Date(ultima.feita_em).toLocaleString('pt-BR')}</strong>
-        (${ultima.origem === 'automatica' ? 'automática, para o Drive' : 'baixada no computador'}) — ${ultima.tabelas} tabelas, ${ultima.linhas.toLocaleString('pt-BR')} linhas.
-        ${dias > 8 ? ' Faz mais de uma semana: faça uma cópia agora.' : ''}</div>` : '<div class="aviso">Nenhuma cópia feita ainda.</div>'}
+        Guarde o arquivo na pasta do sistema no Google Drive: assim existe uma cópia fora do Supabase. O arquivo tem dados pessoais de alunos: guarde só em local da escola.</p>
+      ${ultima ? `<div class="aviso ${dias > 30 ? 'erro' : ''}">Última cópia baixada: <strong>${new Date(ultima.feita_em).toLocaleString('pt-BR')}</strong>
+        — ${ultima.tabelas} tabelas, ${ultima.linhas.toLocaleString('pt-BR')} linhas.
+        ${dias > 30 ? ' Faz mais de um mês: baixe uma cópia agora e guarde no Drive.' : ''}</div>` : '<div class="aviso erro">Nenhuma cópia baixada ainda: baixe uma e guarde no Drive.</div>'}
+      <div class="aviso">Cópia automática: todo domingo de madrugada o próprio banco guarda uma cópia interna de todas as tabelas (ficam as 8 últimas).
+        ${(internas || []).length ? `Última: <strong>${new Date(internas[0].feita_em).toLocaleString('pt-BR')}</strong> · ${Number(internas[0].linhas).toLocaleString('pt-BR')} linhas · ${internas.length} guardada(s).` : 'Ainda não rodou.'}
+        Se precisar voltar dados de uma delas, peça ao suporte técnico.</div>
       <button class="botao" id="copia-agora">Baixar cópia agora</button>
       <div id="copia-status" class="subtitulo" style="margin-top:8px"></div>
-      ${ult?.length > 1 ? `<h3>Cópias anteriores</h3><ul class="vazio">${ult.slice(1).map(c => `<li>${new Date(c.feita_em).toLocaleString('pt-BR')} · ${c.origem === 'automatica' ? 'Drive' : 'computador'} · ${c.linhas.toLocaleString('pt-BR')} linhas</li>`).join('')}</ul>` : ''}
+      ${ult.length > 1 ? `<h3>Cópias anteriores</h3><ul class="vazio">${ult.slice(1).map(c => `<li>${new Date(c.feita_em).toLocaleString('pt-BR')} · ${c.origem === 'automatica' ? 'Drive' : 'computador'} · ${c.linhas.toLocaleString('pt-BR')} linhas</li>`).join('')}</ul>` : ''}
     </div>`;
   $('#copia-agora').onclick = async (e) => {
     e.target.disabled = true;
@@ -6892,6 +7078,24 @@ function formEvento(ev, alunosIni) {
 // =====================================================================
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 const turmaDoAluno = (id) => estado.matriculas.find(m => m.aluno_id === id && m.situacao === 'ativo')?.turma_id;
+// lembretes de segurança só para o administrador: revisão semestral dos acessos e cópia fora do Supabase
+async function avisosSegurancaInicio() {
+  try {
+    const [rev, { data: cop }] = await Promise.all([ultimaRevisaoAcessos(),
+      db.from('copias_seguranca').select('feita_em').eq('origem', 'manual').order('feita_em', { ascending: false }).limit(1)]);
+    const dias = (d) => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : null;
+    const itens = [];
+    const dr = dias(rev?.feita_em), dc = dias(cop?.[0]?.feita_em);
+    if (dr === null || dr > 180) itens.push(`<span>🔐 ${rev ? `A revisão dos acessos tem mais de 6 meses (${new Date(rev.feita_em).toLocaleDateString('pt-BR')}).` : 'Faça a primeira revisão dos acessos da equipe.'}</span>
+      <button class="botao pequeno" data-seg-ir="seguranca">Revisar acessos</button>`);
+    if (dc === null || dc > 30) itens.push(`<span>💾 ${dc === null ? 'Nenhuma cópia do sistema baixada ainda.' : `A última cópia baixada tem ${dc} dias.`} Baixe uma e guarde no Drive.</span>
+      <button class="botao pequeno" data-seg-ir="copia">Baixar cópia</button>`);
+    const alvo = $('#in-seguranca');
+    if (!alvo || !itens.length) return;
+    alvo.innerHTML = itens.map(i => `<div class="aviso-registro">${i}</div>`).join('');
+    alvo.querySelectorAll('[data-seg-ir]').forEach(b => b.onclick = () => irPara('equipe', b.dataset.segIr));
+  } catch (e) { /* aviso opcional */ }
+}
 async function paginaInicio() {
   const hoje = hojeLocal();
   const nomeCurto = String(estado.nome || '').split(' ')[0];
@@ -7007,8 +7211,10 @@ async function paginaInicio() {
     <div class="in-topo"><div><h1>${saudacao()}${nomeCurto ? ', ' + esc(nomeCurto.charAt(0) + nomeCurto.slice(1).toLowerCase()) : ''}!</h1>
       <p class="subtitulo" style="margin:0">${esc(new Date(hoje + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · o que pede atenção hoje</p></div>
       <button class="botao leve pequeno" id="in-atualizar" title="Buscar os dados de novo">↻ Atualizar</button></div>
+    <div id="in-seguranca"></div>
     <div class="in-nums">${nums}</div>
     <div class="in-grade">${quadros.join('')}</div>`;
+  if (estado.papel === 'admin' && !estado.simulando) avisosSegurancaInicio();
   await carregarFotos([...$('#conteudo').querySelectorAll('[data-aluno]')].map(b => Number(b.dataset.aluno)));
   document.querySelectorAll('#conteudo .in-linha[data-aluno]').forEach(b => {
     const f = b.querySelector('.sem-foto'), id = Number(b.dataset.aluno);
