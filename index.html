@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- SEGURANÇA: o navegador só carrega scripts, imagens e conexões destas origens (bloqueia script malicioso vindo de outro lugar) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://xryueflxtsmphqevdoir.supabase.co; connect-src 'self' https://xryueflxtsmphqevdoir.supabase.co wss://xryueflxtsmphqevdoir.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema ITA-IME</title>
 <!-- App instalável (PWA): manifesto, cor da barra e ícones -->
@@ -781,6 +784,46 @@ const ANO_LETIVO = 2026;
 const anoFreq = () => Number(hojeLocal().slice(0, 4));
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
+
+// ---------------------------------------------------------------------
+// SEGURANÇA: as mensagens de erro do banco não mostram detalhes internos
+// (nomes de tabelas, colunas, regras). A pessoa vê uma frase simples em
+// português; o detalhe técnico vai só para o console, para diagnóstico.
+// ---------------------------------------------------------------------
+function erroAmigavel(err) {
+  if (!err || err.__amigavel) return err;
+  const msg = String(err.message || err || ''), cod = String(err.code || '');
+  try { console.warn('[erro do servidor]', cod, msg, err.details || '', err.hint || ''); } catch (e) { /* sem console */ }
+  let t;
+  if (cod === 'P0001') t = msg;                                                     // avisos escritos por nós, em português
+  else if (cod === '42501' || /row-level security|permission denied|not allowed/i.test(msg)) t = 'Você não tem permissão para fazer isso.';
+  else if (cod === '23505' || /duplicate key/i.test(msg)) t = 'Esse registro já existe (duplicado).';
+  else if (cod === '23503') t = 'Não foi possível: existe outro registro ligado a este.';
+  else if (cod === '23502') t = 'Falta preencher um campo obrigatório.';
+  else if (cod === '23514') t = 'Algum valor está fora do permitido. Confira os campos.';
+  else if (/^22/.test(cod)) t = 'Algum valor está num formato inválido. Confira os campos.';
+  else if (cod === 'PGRST301' || /JWT|token.*expired|expired.*token/i.test(msg)) t = 'Sua sessão expirou. Saia e entre de novo.';
+  else if (/Failed to fetch|NetworkError|Load failed|network/i.test(msg)) t = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+  else if (cod === 'PGRST116') t = 'Registro não encontrado.';
+  else if (cod === '57014') t = 'A consulta demorou demais. Tente de novo.';
+  else if (['42P01', '42883', '42703', 'PGRST200', 'PGRST202', 'PGRST204', 'PGRST205'].includes(cod) || /schema cache|does not exist/i.test(msg))
+    t = `Esta parte do sistema ainda não foi atualizada no banco. Avise o administrador${cod ? ` (código ${cod})` : ''}.`;
+  else t = `Não foi possível concluir. Tente de novo; se continuar, avise o administrador${cod ? ` (código ${cod})` : ''}.`;
+  return { message: t, code: cod, original: msg, __amigavel: true };
+}
+// toda resposta do banco passa por aqui (consultas, gravações e funções)
+(function protegerErrosDoBanco() {
+  try {
+    let p = Object.getPrototypeOf(db.from('turmas').select('id'));
+    while (p && !Object.prototype.hasOwnProperty.call(p, 'then')) p = Object.getPrototypeOf(p);
+    if (!p || p.__protegido) return;
+    const original = p.then;
+    Object.defineProperty(p, '__protegido', { value: true });
+    p.then = function (ok, falha) {
+      return original.call(this, (res) => { if (res && res.error) res.error = erroAmigavel(res.error); return ok ? ok(res) : res; }, falha);
+    };
+  } catch (e) { /* se a biblioteca mudar, o sistema segue funcionando com as mensagens originais */ }
+})();
 // Modo "Ver como" (simulação do administrador): nada é gravado, apagado ou enviado.
 const MSG_SIMULACAO = 'Você está no modo "Ver como": nada é salvo. Clique em "Voltar ao meu acesso" para fazer alterações.';
 const respostaBloqueada = () => {
@@ -900,10 +943,24 @@ db.auth.onAuthStateChange((evento) => {
   }
 });
 
+// SEGURANÇA: limite de tentativas de entrada neste aparelho (além do limite do próprio Supabase por IP).
+// Depois de 5 senhas erradas seguidas, espera 5 minutos.
+const TENTATIVAS_MAX = 5, ESPERA_MS = 5 * 60 * 1000;
+const lerTentativas = () => { try { return JSON.parse(localStorage.getItem('itaime-tentativas') || '{}'); } catch (e) { return estado.tentativas || {}; } };
+const gravarTentativas = (v) => { estado.tentativas = v; try { localStorage.setItem('itaime-tentativas', JSON.stringify(v)); } catch (e) { /* só memória */ } };
+function bloqueioLogin() { const t = lerTentativas(); return t.ate && t.ate > Date.now() ? t.ate : 0; }
+function erroDeSenha() {
+  const t = lerTentativas(), n = (t.n || 0) + 1;
+  gravarTentativas(n >= TENTATIVAS_MAX ? { n: 0, ate: Date.now() + ESPERA_MS } : { n });
+  return TENTATIVAS_MAX - n;
+}
 $('#form-login').onsubmit = async (e) => {
   e.preventDefault();
   const email = $('#email').value.trim().toLowerCase();
   const password = $('#senha').value;
+  const ate = modoLogin === 'entrar' ? bloqueioLogin() : 0;
+  if (ate) return mensagem(`Muitas tentativas com senha errada. Por segurança, espere ${Math.ceil((ate - Date.now()) / 60000)} min para tentar de novo, ou peça ao administrador para redefinir a sua senha.`, true);
+  if (email.length > 254 || password.length > 128) return mensagem('E-mail ou senha longos demais.', true);
   $('#botao-login').disabled = true;
   try {
     if (modoLogin === 'recuperar') {
@@ -932,25 +989,50 @@ $('#form-login').onsubmit = async (e) => {
       mensagem('Pronto! Enviamos um e-mail de confirmação. Clique no link do e-mail e depois volte aqui e use "Entrar".');
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        if (/Invalid login/i.test(error.message)) {
+          const resta = erroDeSenha();
+          throw new Error(resta > 0 ? `E-mail ou senha incorretos. ${resta === 1 ? 'Mais 1 tentativa' : `Mais ${resta} tentativas`} antes de uma pausa de 5 minutos.`
+            : 'E-mail ou senha incorretos. Por segurança, espere 5 minutos para tentar de novo.');
+        }
+        throw error;
+      }
+      gravarTentativas({});
       await iniciar();
     }
   } catch (err) {
     const t = String(err.message || err);
+    try { console.warn('[entrada]', t); } catch (x) { /* sem console */ }
     mensagem(
+      /^E-mail ou senha incorretos/.test(t) ? t :
       /Invalid login/i.test(t) ? 'E-mail ou senha incorretos.' :
       /not confirmed/i.test(t) ? 'Seu e-mail ainda não foi confirmado. Procure o e-mail de confirmação (veja também o spam).' :
       /already registered/i.test(t) ? 'Este e-mail já tem senha. Use a aba "Entrar".' :
       /different from the old|should be different/i.test(t) ? 'A senha nova precisa ser diferente da senha temporária.' :
       /at least|password/i.test(t) ? 'A senha precisa ter pelo menos 8 caracteres.' :
-      /rate limit/i.test(t) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' :
-      'Não foi possível entrar: ' + t, true);
+      /rate limit|too many/i.test(t) ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.' :
+      /Failed to fetch|network|Load failed/i.test(t) ? 'Sem conexão com o servidor. Confira a internet e tente de novo.' :
+      'Não foi possível entrar agora. Tente de novo em instantes; se continuar, avise o administrador.', true);
   } finally {
     $('#botao-login').disabled = false;
   }
 };
 
-$('#sair').onclick = async () => { await db.auth.signOut(); location.reload(); };
+$('#sair').onclick = async () => { await db.auth.signOut({ scope: 'local' }); location.reload(); };
+
+// SEGURANÇA: sessão que expira. O acesso (JWT) do Supabase vale 1 hora e é renovado sozinho
+// enquanto a pessoa usa; se ficar 30 minutos sem mexer no sistema, a sessão é encerrada.
+const INATIVIDADE_MS = 30 * 60 * 1000;
+let ultimoUso = Date.now();
+['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true, capture: true }));
+async function conferirInatividade() {
+  if (Date.now() - ultimoUso < INATIVIDADE_MS || $('#tela-sistema').classList.contains('escondido')) return;
+  try { await db.auth.signOut({ scope: 'local' }); } catch (e) { /* já saiu */ }
+  fecharFicha(); mostrar('#tela-login'); mudarModo('entrar');
+  mensagem('Sua sessão foi encerrada depois de 30 minutos sem uso. Entre de novo para continuar.');
+}
+setInterval(conferirInatividade, 30 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirInatividade(); });
 
 // =====================================================================
 // INÍCIO: descobre o papel e carrega os dados
@@ -2521,7 +2603,7 @@ function formAgendaOlimp(D, a) {
       titulo: $('#ag-titulo').value.trim(), data_inicio: $('#ag-ini').value || null, data_fim: $('#ag-fim').value || null, link: $('#ag-link').value.trim() || null, atualizado_em: new Date().toISOString() };
     if (!reg.titulo) return erro('Escreva o título.');
     const { error } = novo ? await db.from('olimpiada_agenda').insert(reg) : await db.from('olimpiada_agenda').update(reg).eq('id', a.id);
-    if (error) return erro(/duplicate|unique/i.test(error.message) ? 'Já existe essa data (mesma olimpíada, ano, tipo e fase). Edite a que já está lá.' : 'Não foi possível salvar: ' + error.message);
+    if (error) return erro(/duplicate|unique|duplicad/i.test(error.message) ? 'Já existe essa data (mesma olimpíada, ano, tipo e fase). Edite a que já está lá.' : 'Não foi possível salvar: ' + error.message);
     fecharFicha(); paginaOlimpiadas('agenda');
   };
   if (!novo) ligarApagar('olimpiada_agenda', a.id, () => paginaOlimpiadas('agenda'), erro);
@@ -2709,7 +2791,7 @@ function olCadastro(D, ed) {
         site: $('#cd-site').value.trim() || null, ativa: $('#cd-ativa').checked };
       if (!reg.sigla || !reg.nome) return erro('Preencha a sigla e o nome.');
       const { error } = novo ? await db.from('olimpiadas').insert(reg) : await db.from('olimpiadas').update(reg).eq('id', o.id);
-      if (error) return erro(/duplicate|unique/i.test(error.message) ? 'Já existe uma olimpíada com essa sigla.' : 'Não foi possível salvar: ' + error.message);
+      if (error) return erro(/duplicate|unique|duplicad/i.test(error.message) ? 'Já existe uma olimpíada com essa sigla.' : 'Não foi possível salvar: ' + error.message);
       fecharFicha(); paginaOlimpiadas('cadastro');
     };
     if (!novo) ligarApagar('olimpiadas', o.id, () => paginaOlimpiadas('cadastro'), erro);
@@ -3045,7 +3127,7 @@ async function painelUsuarios() {
     const email = $('#nu-email').value.trim().toLowerCase(), nome = $('#nu-nome').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('#msg-usuario', 'O e-mail parece incompleto.', true);
     const { error } = await db.from('equipe').insert({ email, nome, papel: $('#nu-papel').value, ativo: true });
-    if (error) return msg('#msg-usuario', /duplicate|unique/i.test(error.message) ? 'Esse e-mail já está cadastrado.' : 'Não foi possível cadastrar: ' + error.message, true);
+    if (error) return msg('#msg-usuario', /duplicate|unique|duplicad/i.test(error.message) ? 'Esse e-mail já está cadastrado.' : 'Não foi possível cadastrar: ' + error.message, true);
     await painelUsuarios();
     msg('#msg-usuario', `${nome} cadastrado(a). Avise para entrar em "Primeiro acesso" com ${email}.`);
   };
@@ -3076,7 +3158,7 @@ function senhaAleatoria() {
   return `Itaime-${pedaco(num, 4)}-${pedaco(letras, 4)}`;
 }
 function redefinirSenha(p) {
-  const erro = modalForm('Redefinir senha', `${p.nome || ''} · ${p.email}`, `
+  const erro = modalForm('Redefinir senha', esc(`${p.nome || ''} · ${p.email}`), `
     <div class="largo"><p class="subtitulo" style="margin:0">A pessoa vai entrar com a senha temporária abaixo e o sistema vai pedir para ela criar uma senha nova na hora.
       Ela sai do sistema nos aparelhos em que estiver aberto. A senha temporária não fica guardada no sistema: anote ou copie antes de fechar.</p></div>
     <div class="largo"><label for="rs-senha">Senha temporária</label>
@@ -3478,7 +3560,7 @@ async function configurarCiclo(ciclo) {
       let c = ciclo;
       if (novo) {
         const { data, error } = await db.from('ciclos').insert({ nome: $('#cfg-nome').value.trim(), ano_letivo: ANO_LETIVO }).select().single();
-        if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Já existe um ciclo com esse nome.' : error.message);
+        if (error) throw new Error(/duplicate|unique|duplicad/i.test(error.message) ? 'Já existe um ciclo com esse nome.' : error.message);
         c = data;
       }
       await aplicarConfiguracao(c, config);
@@ -4357,7 +4439,7 @@ async function paginaHorarios() {
     let linhas = '';
     slots.forEach((s, i) => {
       const p = pausaEntre(slots[i - 1], s);
-      if (p) linhas += `<tr class="hor-pausa"><td colspan="${dias.length + 1}">${p.nome} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>`;
+      if (p) linhas += `<tr class="hor-pausa"><td colspan="${dias.length + 1}">${esc(p.nome)} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>`;
       linhas += `<tr><th class="hor-hora">${hm(s.ini)}<small>${hm(s.fim)}</small></th>${dias.map(d => {
         const marcado = sel && sel.dia === d && sel.ini === s.ini, agora = ag && ag.dia === d && ag.ini === s.ini;
         return `<td class="${d === hoje ? 'hoje' : ''}" data-hmom="${d}|${s.ini}">${celula(d, s, agora, marcado)}</td>`;
@@ -4421,7 +4503,7 @@ async function paginaHorarios() {
     let linhas = '';
     slots.forEach((s, i) => {
       const p = pausaEntre(slots[i - 1], s);
-      if (p) linhas += `<tr class="imp-hor-pausa"><td colspan="${dias.length + 1}">${p.nome} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>`;
+      if (p) linhas += `<tr class="imp-hor-pausa"><td colspan="${dias.length + 1}">${esc(p.nome)} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>`;
       linhas += `<tr><th>${hm(s.ini)}<br><small>${hm(s.fim)}</small></th>${dias.map(d => `<td>${celula(d, s)}</td>`).join('')}</tr>`;
     });
     return `<div class="imp-horario"><div class="imp-topo"><h1>${esc(titulo)}</h1><span>${esc(sub)}</span></div>
@@ -4443,7 +4525,7 @@ async function paginaHorarios() {
     imprimir(`<div class="imp-horario"><div class="imp-topo"><h1>QUADRO DO DIA · ${DIAS_LONGO[m.dia].toUpperCase()}</h1><span>ano letivo ${ANO_LETIVO}</span></div>
       <table class="imp-hor-grade"><thead><tr><th>Horário</th>${turmasCom.map(t => `<th>${esc(nomeCurtoTurma(t))}${t.sala ? `<br><small>${esc(t.sala)}</small>` : ''}</th>`).join('')}</tr></thead><tbody>
       ${slots.map((s, i) => { const p = pausaEntre(slots[i - 1], s);
-        return (p ? `<tr class="imp-hor-pausa"><td colspan="${turmasCom.length + 1}">${p.nome} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>` : '') +
+        return (p ? `<tr class="imp-hor-pausa"><td colspan="${turmasCom.length + 1}">${esc(p.nome)} · ${hm(p.ini)} – ${hm(p.fim)}</td></tr>` : '') +
           `<tr><th>${hm(s.ini)}<br><small>${hm(s.fim)}</small></th>${turmasCom.map(t => { const a = aulas.find(x => x.turma === t.id && x.dia === m.dia && x.ini === s.ini); return `<td>${a ? impCaixa(a.prof, '', a.prof) : ''}</td>`; }).join('')}</tr>`; }).join('')}
       </tbody></table></div>`);
   });
@@ -5947,7 +6029,7 @@ async function paginaCadastroProfessores() {
     const { error } = await db.from('professores').insert({
       nome: $('#np-nome').value.trim(), email: $('#np-email').value.trim().toLowerCase() || null,
       materia: $('#np-materia').value || null, turmas: $('#np-turmas').value.trim() || null });
-    if (error) return aviso(/duplicate|unique/i.test(error.message) ? 'Já existe um professor com esse e-mail.' : error.message, true);
+    if (error) return aviso(/duplicate|unique|duplicad/i.test(error.message) ? 'Já existe um professor com esse e-mail.' : error.message, true);
     paginaProfessores();
   };
   document.querySelectorAll('[data-prof]').forEach(c => c.onchange = () => db.from('professores').update({ ativo: c.checked }).eq('id', Number(c.dataset.prof)));
@@ -5970,7 +6052,7 @@ async function paginaCadastroProfessores() {
       const novo = { nome, email: tr.querySelector('.ep-email').value.trim().toLowerCase() || null, materia: tr.querySelector('.ep-materia').value || null,
         turmas: tr.querySelector('.ep-turmas').value.trim() || null, ativo: tr.querySelector('.ep-ativo').checked };
       const { error } = await db.from('professores').update(novo).eq('id', prof.id);
-      if (error) { ev.target.disabled = false; return aviso(/duplicate|unique/i.test(error.message) ? 'Já existe outro professor com esse e-mail.' : error.message, true); }
+      if (error) { ev.target.disabled = false; return aviso(/duplicate|unique|duplicad/i.test(error.message) ? 'Já existe outro professor com esse e-mail.' : error.message, true); }
       await paginaProfessores();
       aviso(`Cadastro de ${nome} atualizado.`);
     };
@@ -6348,14 +6430,14 @@ async function paginaRegistroAulas() {
       const ids = (g?.linhas || []).map(r => r.id);
       if (ids.length) {
         const { error: e1 } = await db.from('registro_aulas').update({ professor, professor_id, disciplina }).in('id', ids);
-        if (e1) return erro(/duplicate|unique/i.test(e1.message) ? 'Já existe um diário desse professor nessa turma.' : e1.message);
+        if (e1) return erro(/duplicate|unique|duplicad/i.test(e1.message) ? 'Já existe um diário desse professor nessa turma.' : e1.message);
         const tirar = (g.linhas || []).filter(r => !marcadas.includes(r.turma_id)).map(r => r.id);
         if (tirar.length) { const { error: e2 } = await db.from('registro_aulas').delete().in('id', tirar); if (e2) return erro(e2.message); }
       }
       const incluir = marcadas.filter(t => !tem.has(t)).map(turma_id => ({ professor, professor_id, disciplina, turma_id, ultima_data: null, conferido_por: estado.email }));
       if (incluir.length) {
         const { error: e3 } = await db.from('registro_aulas').insert(incluir);
-        if (e3) return erro(/duplicate|unique/i.test(e3.message) ? 'Já existe um diário desse professor numa dessas turmas.' : e3.message);
+        if (e3) return erro(/duplicate|unique|duplicad/i.test(e3.message) ? 'Já existe um diário desse professor numa dessas turmas.' : e3.message);
       }
       fecharFicha(); await carregarAlertaRegistros(); paginaRegistroAulas();
     };
@@ -7075,7 +7157,7 @@ async function paginaComparativos() {
     if (!nome) return;
     const ordem = Math.max(0, ...vestibulares.map(v => v.ordem)) + 1;
     const { data, error } = await db.from('vestibulares').insert({ nome, ordem }).select().single();
-    if (error) { $('#msg-corte').textContent = /duplicate|unique/i.test(error.message) ? `O vestibular ${nome} já está cadastrado.` : 'Não foi possível adicionar: ' + error.message; $('#msg-corte').classList.remove('escondido'); return; }
+    if (error) { $('#msg-corte').textContent = /duplicate|unique|duplicad/i.test(error.message) ? `O vestibular ${nome} já está cadastrado.` : 'Não foi possível adicionar: ' + error.message; $('#msg-corte').classList.remove('escondido'); return; }
     estado.vestibular = data.id;
     paginaComparativos();
   };
