@@ -1,0 +1,23 @@
+# SEGURANÇA: arquivos que NUNCA devem ir para o GitHub (o repositório é público)
+# chaves e senhas
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+secrets*
+credenciais*
+service_role*
+# backups e exportações com dados de alunos
+*.sql.gz
+*.dump
+backup*/
+backups/
+*.xlsx
+*.csv
+# sistema / editores
+.DS_Store
+Thumbs.db
+node_modules/
+.vscode/
