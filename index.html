@@ -401,6 +401,37 @@
   .linha-acao select, .linha-acao input { flex: 1 1 160px; min-width: 140px; }
   .campo-foto { display: flex; gap: 16px; align-items: center; }
   .campo-foto .foto, .campo-foto .sem-foto { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; flex-shrink: 0; font-size: 26px; }
+  /* demandas da Psicologia */
+  .dm-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .dm-filtros input[type=search] { max-width: 260px; }
+  .dm-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .dm-cartao { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--branco); border: 1px solid var(--borda); border-left: 5px solid var(--borda);
+    border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; transition: box-shadow .15s; }
+  .dm-cartao:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .dm-cartao.nova { border-left-color: var(--alerta); } .dm-cartao.risco { border-left-color: var(--erro); background: #fff7f7; }
+  .dm-cab { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .dm-cab .espaco { flex: 1; } .dm-cab small { color: var(--suave); }
+  .dm-aluno { font-weight: 700; font-size: 15px; } .dm-aluno small { font-weight: 400; color: var(--suave); }
+  .dm-motivo { font-size: 14px; } .dm-rodape { font-size: 12.5px; color: var(--suave); }
+  .dm-prio, .dm-sit, .dm-atraso { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .dm-vermelho { background: #fee2e2; color: #b91c1c; } .dm-laranja { background: #ffedd5; color: #c2410c; }
+  .dm-amarelo { background: #fef9c3; color: #854d0e; } .dm-cinza { background: #f1f5f9; color: #475569; }
+  .dm-sit { background: var(--fundo); color: var(--texto); font-weight: 600; border: 1px solid var(--borda); }
+  .dm-sit-nova { background: #fff7ed; border-color: #fed7aa; } .dm-sit-concluida { background: var(--verde-claro); color: var(--verde-escuro); border-color: transparent; }
+  .dm-atraso { background: var(--erro); color: #fff; }
+  .dm-prioridades { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dm-op-prio { display: flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 10px; padding: 6px 10px; cursor: pointer; font-weight: 400; }
+  .dm-op-prio small { color: var(--suave); }
+  .dm-protocolo { border: 2px solid var(--erro); background: #fff5f5; border-radius: 10px; padding: 10px 14px; }
+  .dm-protocolo strong { color: var(--erro); } .dm-protocolo ul { margin: 6px 0 0; padding-left: 18px; } .dm-protocolo li { margin: 3px 0; }
+  .dm-protocolo li.feito { color: var(--verde-escuro); }
+  .dm-acoes-rapidas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--fundo); }
+  .dm-acoes-rapidas select { width: auto; }
+  .dm-texto { white-space: pre-line; background: var(--fundo); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .dm-texto.dm-devolutiva { background: var(--verde-claro); }
+  .dm-texto.sigilo { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .dm-tempo { display: flex; flex-direction: column; gap: 10px; border-left: 2px solid var(--borda); padding-left: 14px; }
+  .dm-evento.sistema .dm-ev-cab b { font-weight: 600; color: var(--suave); }
+  .dm-ev-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; } .dm-ev-cab small { color: var(--suave); }
   .ocorrencia { padding: 12px 0; border-top: 1px solid var(--borda); }
   .ocorrencia:first-of-type { border-top: 0; padding-top: 0; }
   .oc-topo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -748,6 +779,7 @@
         <button data-pagina="atestados" id="nav-atestados" class="escondido">Atestados e saídas</button>
         <button data-pagina="busca" class="escondido">Buscar aluno</button>
         <button data-pagina="ocorrencias" id="nav-ocorrencias" class="escondido">Ocorrências</button>
+        <button data-pagina="psicologia" id="nav-psicologia" class="escondido">Psicologia</button>
         <button data-pagina="professores" id="nav-professores" class="escondido">Professores</button>
         <button data-pagina="bolsas" id="nav-bolsas" class="escondido">Bolsas</button>
         <button data-pagina="olimpiadas" id="nav-olimpiadas" class="escondido">Olimpíadas</button>
@@ -869,7 +901,8 @@ const MODULOS = [
   { id: 'frequencia', nome: 'Frequência', desc: 'folhas, chamadas, lista por aula e relatórios; editar = imprimir, ler e corrigir chamadas' },
   { id: 'atestados', nome: 'Atestados e saídas', desc: 'atestados médicos e autorizações de saída; editar = lançar e corrigir' },
   { id: 'ocorrencias', nome: 'Ocorrências', desc: 'ocorrências dos alunos; editar = registrar e corrigir' },
-  { id: 'atendimento', nome: 'Relatório psicológico', desc: 'SIGILOSO: ver = ler o texto dos atendimentos; editar = registrar atendimentos' },
+  { id: 'atendimento', nome: 'Relatório psicológico', desc: 'SIGILOSO: ver = ler o texto dos atendimentos; editar = registrar atendimentos e tratar as demandas da Psicologia' },
+  { id: 'demandas', nome: 'Demandas para a Psicologia', desc: 'ver = acompanhar situação e devolutiva; editar = encaminhar alunos para a Psicologia' },
   { id: 'professores', nome: 'Professores', desc: 'cadastro dos professores' },
   { id: 'registros', nome: 'Registro de aulas e faltas (professores)', desc: 'aviso de atraso no registro de aulas e faltas dos professores; editar = atualizar datas e lançar faltas' },
   { id: 'bolsas', nome: 'Bolsas', desc: 'classificação para bolsas' },
@@ -883,9 +916,9 @@ const PERM_PADRAO = (() => {
   return {
     admin: todos('editar'),
     coordenacao: t({ turmas: 'editar', busca: 'ver', notas: 'editar', comparativos: 'editar', desempenho: 'ver', horarios: 'editar',
-      frequencia: 'editar', atestados: 'editar', ocorrencias: 'editar', professores: 'editar', olimpiadas: 'editar' }),
+      frequencia: 'editar', atestados: 'editar', ocorrencias: 'editar', professores: 'editar', olimpiadas: 'editar', demandas: 'editar' }),
     professor: t(leitura), consulta: t(leitura),
-    psicologia: t({ turmas: 'ver', ocorrencias: 'ver', atendimento: 'editar' }),
+    psicologia: t({ turmas: 'ver', ocorrencias: 'ver', atendimento: 'editar', demandas: 'editar' }),
     pendente: todos('nenhum'),
   };
 })();
@@ -1133,6 +1166,7 @@ async function iniciar() {
   estado.alunos = new Map(a.data.map(x => [x.id, x]));
   await carregarContOc();
   await carregarAlertaRegistros();
+  carregarAlertaDemandas();
   irPara(primeiraPagina(), undefined, 'replace');
   carregarLembretes().then(() => mostrarLembretes(false)).catch(() => {});
 }
@@ -1253,10 +1287,11 @@ function podePagina(pagina) {
   if (pagina === 'ocorrencias') return permite('ocorrencias') || permite('atendimento');
   if (pagina === 'professores') return permite('professores') || permite('registros');
   if (pagina === 'inicio') return true;
+  if (pagina === 'psicologia') return (permite('demandas') || permite('atendimento', 'editar')) && estado.papel !== 'psicologia';
   return permite(MODULO_PAGINA[pagina] || pagina);
 }
 function primeiraPagina() {
-  return ['inicio', 'turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'busca', 'professores', 'bolsas', 'olimpiadas', 'equipe']
+  return ['inicio', 'turmas', 'notas', 'desempenho', 'comparativos', 'horarios', 'frequencia', 'atestados', 'ocorrencias', 'psicologia', 'busca', 'professores', 'bolsas', 'olimpiadas', 'equipe']
     .find(podePagina) || 'turmas';
 }
 
@@ -1309,7 +1344,7 @@ function irPara(pagina, extra, modo) {
   if ($('#menu-atual')) $('#menu-atual').textContent = abaAtual ? abaAtual.textContent.trim() : 'Menu';
   fecharMenu();
   ({ inicio: paginaInicio, turmas: paginaTurmas, turma: paginaTurma, busca: paginaBusca, equipe: paginaEquipe,
-     notas: paginaNotas, ciclo: paginaCiclo, planilha: paginaPlanilha, professores: paginaProfessores, ocorrencias: paginaOcorrencias, comparativos: paginaComparativos, desempenho: paginaDesempenho, horarios: paginaHorarios, frequencia: paginaFrequencia, bolsas: paginaBolsas, atestados: paginaAtestados, olimpiadas: paginaOlimpiadas })[pagina](extra);
+     notas: paginaNotas, ciclo: paginaCiclo, planilha: paginaPlanilha, professores: paginaProfessores, ocorrencias: paginaOcorrencias, psicologia: paginaPsicologia, comparativos: paginaComparativos, desempenho: paginaDesempenho, horarios: paginaHorarios, frequencia: paginaFrequencia, bolsas: paginaBolsas, atestados: paginaAtestados, olimpiadas: paginaOlimpiadas })[pagina](extra);
 }
 
 window.addEventListener('popstate', (e) => {
@@ -1717,7 +1752,8 @@ async function abrirFicha(id, aba) {
     ${topo(`<div class="acoes-ficha">${veNotas() ? '<button class="botao" id="ver-boletim">Boletim</button>' : ''}
       ${editaAlunos() ? '<button class="botao leve" id="editar-aluno">Editar</button>' : ''}
       ${veOc || veAt ? `<button class="botao leve" id="ver-ocorrencias">Ocorrências${balaoOc(id)}</button>` : ''}
-      ${permite('desempenho') ? '<button class="botao leve" id="ver-desempenho">Desempenho</button>' : ''}</div>`)}
+      ${permite('desempenho') ? '<button class="botao leve" id="ver-desempenho">Desempenho</button>' : ''}
+      ${podeEnviarDemanda() && !desistente ? '<button class="botao leve" id="encaminhar-psi">Encaminhar à Psicologia</button>' : ''}</div>`)}
     ${matriculaHtml}
     <div class="secao"><h3>Frequência</h3>${htmlFrequenciaAluno(freq, faltasDatas)}</div>
     <div id="ficha-olimp"></div>
@@ -1755,6 +1791,7 @@ async function abrirFicha(id, aba) {
   };
   const abrirOcorrencias = () => mostrarOcorrencias({ a, basico, ocorrencias, atendimentos, topo, id, responsaveis, nomeTurmaAluno: turma?.nome || '' });
   if ($('#ver-ocorrencias')) $('#ver-ocorrencias').onclick = abrirOcorrencias;
+  if ($('#encaminhar-psi')) $('#encaminhar-psi').onclick = () => formDemanda(id, null, () => { fecharFicha(); if (estado.pagina?.[0] === 'psicologia') paginaPsicologia(); });
   if ($('#ver-desempenho')) $('#ver-desempenho').onclick = () => { fecharFicha(); estado.desempAluno = id; irPara('desempenho', id); };
   if (aba === 'ocorrencias' && (veOc || veAt)) abrirOcorrencias();
 
@@ -2265,6 +2302,417 @@ function imprimirOcorrencias(f, lista) {
   imprimirQuandoCarregar();
 }
 // Página com todas as ocorrências (e os relatórios de atendimento, em verde)
+// =====================================================================
+// PSICOLOGIA: DEMANDAS (encaminhamentos da coordenação para a Psicologia)
+// A coordenação/administração envia; a Psicologia acolhe, acompanha e conclui com uma
+// devolutiva. O conteúdo dos registros é SIGILOSO (só quem lê relatórios psicológicos).
+// =====================================================================
+const MOTIVOS_DEMANDA = {
+  emocional: 'Emocional (ansiedade, tristeza, choro, isolamento)', comportamento: 'Comportamento e convivência',
+  aprendizagem: 'Aprendizagem e rendimento', faltas: 'Faltas e risco de evasão', bullying: 'Bullying ou conflito entre alunos',
+  familia: 'Questões familiares', estresse: 'Estresse e pressão com estudos/vestibular', substancias: 'Uso de álcool ou outras drogas',
+  risco_autolesao: '⚠ Autolesão ou fala sobre morrer', risco_violencia: '⚠ Suspeita de violência ou abuso', outro: 'Outro',
+};
+const MOTIVO_RISCO = ['risco_autolesao', 'risco_violencia'];
+const PRIORIDADES = {
+  urgente: { nome: 'Urgente', prazo: 1, quando: 'no mesmo dia', cor: 'vermelho' },
+  alta: { nome: 'Alta', prazo: 2, quando: 'em até 2 dias', cor: 'laranja' },
+  media: { nome: 'Média', prazo: 7, quando: 'em até 7 dias', cor: 'amarelo' },
+  baixa: { nome: 'Baixa', prazo: 15, quando: 'em até 15 dias', cor: 'cinza' },
+};
+const ORDEM_PRIORIDADE = { urgente: 0, alta: 1, media: 2, baixa: 3 };
+const SITUACOES_DEMANDA = {
+  nova: 'Nova · aguardando acolhimento', acolhida: 'Acolhida', acompanhamento: 'Em acompanhamento',
+  aguardando: 'Aguardando família/retorno', encaminhada: 'Encaminhada à rede externa', concluida: 'Concluída', cancelada: 'Arquivada',
+};
+const ORIGENS_DEMANDA = { coordenacao: 'Coordenação', professor: 'Professor(a)', familia: 'Família', aluno: 'O próprio aluno', psicologia: 'Busca ativa da Psicologia', outro: 'Outro' };
+const TIPOS_ACAO = {
+  acolhimento: 'Acolhimento (primeira escuta)', atendimento_individual: 'Atendimento individual', atendimento_grupo: 'Atendimento em grupo',
+  reuniao_pais: 'Reunião com os pais/responsáveis', reuniao_coordenacao: 'Reunião com a coordenação', reuniao_professores: 'Conversa com professores',
+  observacao_sala: 'Observação em sala de aula', contato_familia: 'Contato com a família (telefone/mensagem)',
+  encaminhamento_externo: 'Encaminhamento à rede (UBS, CAPS, CRAS, clínica…)', notificacao_ct: 'Notificação ao Conselho Tutelar', anotacao: 'Anotação',
+  situacao: 'Situação', devolutiva: 'Devolutiva',
+};
+const DESFECHOS = {
+  resolvida: 'Demanda resolvida na escola', rede_externa: 'Encaminhada para a rede externa', acompanhamento_externo: 'Já em acompanhamento fora da escola',
+  familia_nao_compareceu: 'Família não compareceu / não deu retorno', nao_procede: 'Não era demanda da Psicologia', outro: 'Outro',
+};
+const campoDm = (rotulo, valor) => `<div class="campo"><small>${rotulo}</small><div>${valor ? esc(valor) : '<span class="vazio">—</span>'}</div></div>`;
+const ehPsicologia = () => permite('atendimento', 'editar');
+const podeEnviarDemanda = () => permite('demandas', 'editar') || ehPsicologia();
+const abertaDemanda = (d) => !['concluida', 'cancelada'].includes(d.situacao);
+function prazoDemanda(d) {
+  const p = PRIORIDADES[d.prioridade] || PRIORIDADES.media;
+  // urgente: até o fim do dia em que foi enviada; as demais: N dias depois do envio
+  const limite = d.prioridade === 'urgente' ? new Date(new Date(d.criado_em).setHours(23, 59, 59, 0)) : new Date(new Date(d.criado_em).getTime() + p.prazo * 864e5);
+  return { limite, atrasada: d.situacao === 'nova' && Date.now() > limite.getTime() };
+}
+const diasAtras = (t) => { const n = Math.floor((Date.now() - new Date(t)) / 864e5); return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`; };
+const tagPrioridade = (p) => `<span class="dm-prio dm-${PRIORIDADES[p]?.cor || 'cinza'}">${esc(PRIORIDADES[p]?.nome || p)}</span>`;
+const tagSituacao = (s) => `<span class="dm-sit dm-sit-${esc(s)}">${esc(SITUACOES_DEMANDA[s] || s)}</span>`;
+const nomeEquipe = (email) => estado.nomesEquipe?.get(email) || email || '—';
+const turmaDoAlunoNome = (id) => nomeTurma(estado.matriculas.find(m => m.aluno_id === id && m.situacao === 'ativo')?.turma_id || estado.matriculas.find(m => m.aluno_id === id)?.turma_id);
+
+async function carregarNomesEquipe() {
+  if (estado.nomesEquipe) return;
+  try { const { data } = await db.from('equipe').select('email, nome'); estado.nomesEquipe = new Map((data || []).map(e => [e.email, e.nome])); }
+  catch (e) { estado.nomesEquipe = new Map(); }
+}
+// balão no menu: demandas novas esperando a Psicologia
+async function carregarAlertaDemandas() {
+  const botao = estado.papel === 'psicologia' ? document.querySelector('nav button[data-pagina="inicio"]') : $('#nav-psicologia');
+  document.querySelectorAll('.balao-dm').forEach(b => b.remove());
+  if (!ehPsicologia() || !botao) return;
+  try {
+    const { data, error } = await db.rpc('demandas_resumo');
+    const r = !error && data?.[0];
+    if (r && Number(r.novas)) botao.insertAdjacentHTML('beforeend', ` <span class="balao-oc balao-dm" title="${r.novas} demanda(s) nova(s) para a Psicologia">${r.novas}</span>`);
+  } catch (e) { /* sem aviso */ }
+}
+
+// PROTOCOLO para situações de risco (aparece no envio e na demanda)
+function protocoloRiscoHtml(d, acoes) {
+  const feito = (tipos) => (acoes || []).some(a => tipos.includes(a.tipo));
+  const item = (ok, txt) => `<li class="${ok ? 'feito' : ''}">${ok ? '✓' : '○'} ${txt}</li>`;
+  const ehAutolesao = d.motivo === 'risco_autolesao';
+  return `<div class="dm-protocolo"><strong>⚠ Situação de risco — protocolo da escola</strong>
+    <ul>
+      <li>Não deixe o aluno sozinho e acolha sem julgar. Em risco imediato, ligue <b>SAMU 192</b>. Apoio emocional 24h: <b>CVV 188</b>.</li>
+      ${acoes ? item(feito(['acolhimento', 'atendimento_individual']), 'Aluno acolhido pela Psicologia') : ''}
+      ${acoes ? item(feito(['contato_familia', 'reuniao_pais']), 'Família/responsável avisado no mesmo dia') : '<li>Avise a família/responsável no mesmo dia.</li>'}
+      ${acoes ? item(feito(['notificacao_ct']), `Conselho Tutelar notificado — obrigatório na suspeita ou confirmação (${ehAutolesao ? 'Lei 13.819/2019, autolesão' : 'ECA, art. 13'})`)
+        : `<li>A escola deve notificar o <b>Conselho Tutelar</b> na suspeita ou confirmação (${ehAutolesao ? 'Lei 13.819/2019' : 'ECA, art. 13'}). A notificação é sigilosa.</li>`}
+      ${acoes ? item(feito(['encaminhamento_externo']), 'Encaminhado à rede de saúde/assistência (UBS, CAPS, CRAS/CREAS)') : ''}
+    </ul></div>`;
+}
+
+async function paginaPsicologia(extra) {
+  if (!permite('demandas') && !ehPsicologia()) return irPara(primeiraPagina());
+  $('#conteudo').innerHTML = '<div class="carregando">Carregando demandas…</div>';
+  await carregarNomesEquipe();
+  const { data, error } = await db.from('demandas_psico').select('*').order('criado_em', { ascending: false }).limit(2000);
+  if (error) return erroNaTela(error);
+  const todas = data || [];
+  estado.demandas = todas;
+  const psi = ehPsicologia();
+  const filtro = estado.filtroDm || (psi ? 'abertas' : 'abertas');
+  const busca = semAcento(estado.buscaDm || '');
+  const abertas = todas.filter(abertaDemanda);
+  const novas = abertas.filter(d => d.situacao === 'nova');
+  const atrasadas = novas.filter(d => prazoDemanda(d).atrasada);
+  const urgentes = abertas.filter(d => d.prioridade === 'urgente');
+  const hoje = hojeLocal(), em7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const retornos = abertas.filter(d => d.proxima_data && d.proxima_data <= em7).sort((a, b) => a.proxima_data.localeCompare(b.proxima_data));
+  const ano = String(new Date().getFullYear());
+  const concluidasAno = todas.filter(d => d.situacao === 'concluida' && String(d.concluida_em || '').startsWith(ano));
+  const lista = todas.filter(d => ({
+    abertas: abertaDemanda(d), novas: d.situacao === 'nova', urgentes: abertaDemanda(d) && d.prioridade === 'urgente',
+    atrasadas: prazoDemanda(d).atrasada, retornos: retornos.includes(d), acompanhamento: ['acolhida', 'acompanhamento', 'aguardando', 'encaminhada'].includes(d.situacao),
+    concluidas: !abertaDemanda(d), todas: true })[filtro])
+    .filter(d => !busca || semAcento(estado.alunos.get(d.aluno_id)?.nome || '').includes(busca))
+    .sort((a, b) => abertaDemanda(a) && abertaDemanda(b)
+      ? (ORDEM_PRIORIDADE[a.prioridade] - ORDEM_PRIORIDADE[b.prioridade]) || (a.situacao === 'nova' ? -1 : 0) - (b.situacao === 'nova' ? -1 : 0) || String(a.criado_em).localeCompare(String(b.criado_em))
+      : String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
+  const titulo = extra === 'inicio' ? `Olá, ${esc(String(estado.nome || '').split(' ')[0])}!` : 'Psicologia · demandas';
+  const num = (f, n, rotulo, sub, cor) => `<button class="in-num ${cor}" data-dm-filtro="${f}"><strong>${n}</strong><span>${rotulo}</span><small>${sub}</small></button>`;
+  $('#conteudo').innerHTML = `
+    <div class="barra"><div><h1 style="margin:0">${titulo}</h1>
+      <p class="subtitulo" style="margin:4px 0 0">${psi ? 'Demandas encaminhadas para a Psicologia, por ordem de prioridade.' : 'Encaminhe alunos para a Psicologia e acompanhe a situação e a devolutiva de cada demanda.'}</p></div>
+      <div class="espaco"></div>${podeEnviarDemanda() ? '<button class="botao verde" id="dm-nova">+ Nova demanda</button>' : ''}</div>
+    <div class="in-nums">
+      ${num('novas', novas.length, psi ? 'Novas para acolher' : 'Aguardando acolhimento', atrasadas.length ? `${atrasadas.length} fora do prazo` : 'dentro do prazo', atrasadas.length ? 'vermelho' : novas.length ? 'amarelo' : 'verde')}
+      ${num('urgentes', urgentes.length, 'Urgentes abertas', 'prioridade máxima', urgentes.length ? 'vermelho' : 'verde')}
+      ${num('acompanhamento', abertas.length - novas.length, 'Em acompanhamento', 'acolhidas, aguardando ou na rede', '')}
+      ${num('retornos', retornos.length, 'Retornos em 7 dias', retornos[0] ? `próximo: ${data(retornos[0].proxima_data)}` : 'nenhum agendado', retornos.some(d => d.proxima_data < hoje) ? 'amarelo' : '')}
+      ${num('concluidas', concluidasAno.length, `Concluídas em ${ano}`, 'com devolutiva', 'verde')}
+    </div>
+    <div class="dm-filtros">
+      <div class="alternar">${[['abertas', 'Abertas'], ['novas', 'Novas'], ['acompanhamento', 'Em acompanhamento'], ['concluidas', 'Encerradas'], ['todas', 'Todas']]
+        .map(([k, n]) => `<button data-dm-filtro="${k}" class="${filtro === k ? 'ativa' : ''}">${n}</button>`).join('')}</div>
+      <input type="search" id="dm-busca" placeholder="Buscar aluno…" value="${esc(estado.buscaDm || '')}">
+    </div>
+    <div class="dm-lista">${lista.length ? lista.map(d => cartaoDemanda(d)).join('') : `<div class="aviso">${filtro === 'abertas' ? 'Nenhuma demanda aberta. 🎉' : 'Nenhuma demanda neste filtro.'}</div>`}</div>`;
+  document.querySelectorAll('[data-dm-filtro]').forEach(b => b.onclick = () => { estado.filtroDm = b.dataset.dmFiltro; paginaPsicologia(extra); });
+  $('#dm-busca').oninput = (e) => { estado.buscaDm = e.target.value; clearTimeout(estado.tBuscaDm); estado.tBuscaDm = setTimeout(() => { paginaPsicologia(extra).then(() => { const i = $('#dm-busca'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 300); };
+  if ($('#dm-nova')) $('#dm-nova').onclick = () => formDemanda(null, null, () => { fecharFicha(); paginaPsicologia(extra); });
+  document.querySelectorAll('[data-dm-abrir]').forEach(b => b.onclick = () => abrirDemanda(Number(b.dataset.dmAbrir), () => paginaPsicologia(extra)));
+  carregarAlertaDemandas();
+}
+function cartaoDemanda(d) {
+  const al = estado.alunos.get(d.aluno_id), pz = prazoDemanda(d);
+  return `<button class="dm-cartao ${MOTIVO_RISCO.includes(d.motivo) && abertaDemanda(d) ? 'risco' : ''} ${d.situacao === 'nova' ? 'nova' : ''}" data-dm-abrir="${d.id}">
+    <div class="dm-cab">${tagPrioridade(d.prioridade)}${tagSituacao(d.situacao)}${pz.atrasada ? '<span class="dm-atraso">fora do prazo</span>' : ''}<span class="espaco"></span><small>nº ${d.id}</small></div>
+    <div class="dm-aluno">${esc(al?.nome || 'Aluno')} <small>${esc(nomeTurma(d.turma_id) || turmaDoAlunoNome(d.aluno_id) || '')}</small></div>
+    <div class="dm-motivo">${esc(MOTIVOS_DEMANDA[d.motivo] || d.motivo)}</div>
+    <div class="dm-rodape">Enviada ${diasAtras(d.criado_em)} por ${esc(nomeEquipe(d.solicitante))}
+      ${d.psicologo ? ` · com ${esc(nomeEquipe(d.psicologo))}` : ''}${d.proxima_data && abertaDemanda(d) ? ` · <b>retorno ${data(d.proxima_data)}</b>` : ''}
+      ${d.situacao === 'nova' ? ` · atender ${PRIORIDADES[d.prioridade]?.quando || ''}` : ''}</div>
+  </button>`;
+}
+
+// ---------- formulário: nova demanda / corrigir pedido ----------
+function formDemanda(alunoId, d, voltar) {
+  const novo = !d;
+  d = d || { motivo: '', prioridade: 'media', origem: ehPsicologia() && !permite('demandas', 'editar') ? 'psicologia' : 'coordenacao', descricao: '' };
+  const aluno = alunoId ? estado.alunos.get(alunoId) : (d.aluno_id ? estado.alunos.get(d.aluno_id) : null);
+  const ativos = estado.matriculas.filter(m => m.situacao === 'ativo').map(m => estado.alunos.get(m.aluno_id)).filter(Boolean).sort((x, y) => x.nome.localeCompare(y.nome));
+  $('#fundo-ficha').classList.remove('escondido');
+  $('#ficha').classList.remove('largo');
+  $('#ficha').innerHTML = `
+    <div class="modal-topo"><div><h2>${novo ? 'Encaminhar para a Psicologia' : 'Corrigir pedido'}</h2>
+      ${aluno ? `<span class="etiqueta">${esc(aluno.nome)} · ${esc(turmaDoAlunoNome(aluno.id))}</span>` : ''}</div>
+      <button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="secao"><div class="form-edicao">
+      ${aluno ? '' : `<div class="largo"><label for="dm-aluno">Aluno</label><input type="text" id="dm-aluno" list="dm-lista-alunos" placeholder="Digite o nome do aluno">
+        <datalist id="dm-lista-alunos">${ativos.map(x => `<option value="${esc(x.nome)}">${esc(turmaDoAlunoNome(x.id))}</option>`).join('')}</datalist></div>`}
+      <div class="largo"><label for="dm-motivo">Motivo principal</label><select id="dm-motivo"><option value="">Escolha…</option>
+        ${Object.entries(MOTIVOS_DEMANDA).map(([k, n]) => `<option value="${k}" ${d.motivo === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div id="dm-protocolo" class="largo"></div>
+      <div class="largo"><label>Prioridade</label><div class="dm-prioridades">${Object.entries(PRIORIDADES).map(([k, p]) => `
+        <label class="dm-op-prio"><input type="radio" name="dm-prio" value="${k}" ${d.prioridade === k ? 'checked' : ''}>${tagPrioridade(k)}<small>atender ${p.quando}</small></label>`).join('')}</div></div>
+      <div><label for="dm-origem">Quem trouxe a situação</label><select id="dm-origem">
+        ${Object.entries(ORIGENS_DEMANDA).map(([k, n]) => `<option value="${k}" ${d.origem === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="largo"><label for="dm-descricao">Descrição do caso</label>
+        <textarea id="dm-descricao" rows="7" placeholder="O que foi observado? Desde quando? Onde e com quem acontece? A família já foi avisada? Alguém já conversou com o aluno?">${esc(d.descricao || '')}</textarea></div>
+    </div>
+    <p class="subtitulo" style="margin:10px 0 0">Descreva fatos e comportamentos observados, sem diagnósticos. Só a Psicologia e quem acompanha demandas veem este pedido.</p></div>
+    <div id="msg-dm" class="aviso erro escondido" style="margin:0 24px 14px"></div>
+    <div class="rodape-ficha">
+      ${!novo ? '<button class="botao leve" id="dm-apagar" style="margin-right:auto">Cancelar pedido…</button>' : ''}
+      <button class="botao leve" id="dm-cancelar">Voltar</button>
+      <button class="botao verde" id="dm-salvar">${novo ? 'Enviar para a Psicologia' : 'Salvar'}</button></div>`;
+  $('#ficha .fechar').onclick = fecharFicha;
+  $('#dm-cancelar').onclick = voltar;
+  const atualizaRisco = () => {
+    const m = $('#dm-motivo').value;
+    $('#dm-protocolo').innerHTML = MOTIVO_RISCO.includes(m) ? protocoloRiscoHtml({ motivo: m }, null) : '';
+    if (MOTIVO_RISCO.includes(m)) document.querySelector('input[name=dm-prio][value=urgente]').checked = true;
+    document.querySelectorAll('input[name=dm-prio]').forEach(i => { i.disabled = MOTIVO_RISCO.includes(m) && i.value !== 'urgente'; });
+  };
+  $('#dm-motivo').onchange = atualizaRisco; atualizaRisco();
+  const erro = (m) => { $('#msg-dm').textContent = m; $('#msg-dm').classList.remove('escondido'); $('#dm-salvar').disabled = false; };
+  $('#dm-salvar').onclick = async () => {
+    $('#msg-dm').classList.add('escondido');
+    let quem = aluno?.id;
+    if (!quem) {
+      const nome = semAcento($('#dm-aluno').value.trim());
+      quem = ativos.find(x => semAcento(x.nome) === nome)?.id;
+      if (!quem) return erro('Escolha o aluno na lista (comece a digitar o nome).');
+    }
+    const motivo = $('#dm-motivo').value, descricao = $('#dm-descricao').value.trim();
+    if (!motivo) return erro('Escolha o motivo principal.');
+    if (descricao.length < 15) return erro('Descreva o caso com um pouco mais de detalhe.');
+    const dados = { motivo, descricao, prioridade: document.querySelector('input[name=dm-prio]:checked')?.value || 'media', origem: $('#dm-origem').value };
+    $('#dm-salvar').disabled = true;
+    const { error } = novo ? await db.from('demandas_psico').insert({ ...dados, aluno_id: quem }) : await db.from('demandas_psico').update(dados).eq('id', d.id);
+    if (error) return erro(error.message);
+    carregarAlertaDemandas();
+    voltar();
+  };
+  if ($('#dm-apagar')) $('#dm-apagar').onclick = async () => {
+    if (!confirm('Cancelar este pedido? Ele será apagado.')) return;
+    const { error } = await db.from('demandas_psico').delete().eq('id', d.id);
+    if (error) return erro(error.message);
+    fecharFicha(); const [pg, ex] = estado.pagina || ['psicologia']; irPara(pg, ex);
+  };
+}
+
+// ---------- uma demanda: pedido, protocolo, ações, linha do tempo, devolutiva ----------
+async function abrirDemanda(id, aoFechar) {
+  $('#fundo-ficha').classList.remove('escondido');
+  $('#ficha').classList.add('largo');
+  $('#ficha').innerHTML = '<div class="carregando">Abrindo…</div>';
+  await carregarNomesEquipe();
+  const [{ data: d, error }, { data: acoes }] = await Promise.all([
+    db.from('demandas_psico').select('*').eq('id', id).maybeSingle(),
+    db.from('demanda_acoes_lista').select('*').eq('demanda_id', id).order('data').order('id')]);
+  if (error || !d) { $('#ficha').innerHTML = `<div class="secao"><div class="aviso erro">${esc(error?.message || 'Demanda não encontrada.')}</div></div>`; return; }
+  const al = estado.alunos.get(d.aluno_id) || { nome: 'Aluno' }, psi = ehPsicologia(), pz = prazoDemanda(d), ab = abertaDemanda(d);
+  const recarregar = () => abrirDemanda(id, aoFechar);
+  const lerSigilo = (acoes || []).some(a => a.pode_ler) || psi;
+  const meu = d.solicitante === estado.email;
+  $('#ficha').innerHTML = `
+    <div class="modal-topo"><div style="display:flex;gap:14px;align-items:center">${htmlFoto(al, false)}
+      <div><h2>${esc(al.nome)}</h2><span class="etiqueta">${esc(nomeTurma(d.turma_id) || turmaDoAlunoNome(d.aluno_id))}</span>
+        <div class="dm-cab" style="margin-top:6px">${tagPrioridade(d.prioridade)}${tagSituacao(d.situacao)}${pz.atrasada ? '<span class="dm-atraso">fora do prazo</span>' : ''}<small>Demanda nº ${d.id}</small></div></div></div>
+      <button class="fechar" aria-label="Fechar">×</button></div>
+    ${MOTIVO_RISCO.includes(d.motivo) && ab ? `<div class="secao">${protocoloRiscoHtml(d, acoes)}</div>` : ''}
+    ${psi && ab ? `<div class="secao dm-acoes-rapidas">
+      ${d.situacao === 'nova' ? '<button class="botao verde" data-dm-sit="acolhida">✓ Acolher demanda</button>' : ''}
+      <button class="botao" data-dm-acao="atendimento_individual">Registrar atendimento</button>
+      <button class="botao leve" data-dm-acao="reuniao_pais">Reunião com os pais</button>
+      <button class="botao leve" data-dm-acao="reuniao_coordenacao">Reunião com a coordenação</button>
+      <select id="dm-outra"><option value="">Outra ação…</option>${['acolhimento', 'atendimento_grupo', 'reuniao_professores', 'observacao_sala', 'contato_familia', 'encaminhamento_externo', 'notificacao_ct', 'anotacao']
+        .map(t => `<option value="${t}">${esc(TIPOS_ACAO[t])}</option>`).join('')}</select>
+      <button class="botao verde" id="dm-concluir">Concluir atendimento</button>
+    </div>` : ''}
+    <div class="secao"><h3>Pedido</h3>
+      <div class="campos">${campoDm('Motivo', MOTIVOS_DEMANDA[d.motivo] || d.motivo)}${campoDm('Quem trouxe', ORIGENS_DEMANDA[d.origem] || d.origem)}
+        ${campoDm('Enviada por', nomeEquipe(d.solicitante))}${campoDm('Enviada em', new Date(d.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}
+        ${campoDm('Prazo para acolher', `${pz.limite.toLocaleDateString('pt-BR')} (${PRIORIDADES[d.prioridade]?.quando})`)}${campoDm('Psicólogo(a)', d.psicologo ? nomeEquipe(d.psicologo) : '')}</div>
+      <div class="dm-texto">${esc(d.descricao)}</div>
+      ${(meu && d.situacao === 'nova') || estado.papel === 'admin' ? '<div class="linha-acao"><button class="botao leve pequeno" id="dm-editar">Corrigir pedido</button></div>' : ''}
+    </div>
+    <div class="secao"><h3>Situação e próximo passo</h3>
+      ${psi && d.situacao !== 'nova' ? `<div class="form-edicao">
+        <div><label for="dm-sit">Situação</label><select id="dm-sit">${Object.entries(SITUACOES_DEMANDA).filter(([k]) => k !== 'nova' && k !== 'concluida' || k === d.situacao)
+          .map(([k, n]) => `<option value="${k}" ${d.situacao === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div><label for="dm-prox-data">Próximo retorno</label><input type="date" id="dm-prox-data" value="${esc(d.proxima_data || '')}"></div>
+        <div class="largo"><label for="dm-prox">Próximo passo combinado</label><input type="text" id="dm-prox" value="${esc(d.proximo_passo || '')}" placeholder="Ex.: novo atendimento; aguardar retorno da família"></div>
+      </div><div class="linha-acao"><button class="botao pequeno" id="dm-salvar-sit">Salvar situação</button><span id="dm-msg-sit" class="subtitulo" style="margin:0"></span></div>`
+      : `<div class="campos">${campoDm('Situação', SITUACOES_DEMANDA[d.situacao])}${campoDm('Próximo retorno', d.proxima_data ? data(d.proxima_data) : '')}${campoDm('Próximo passo', d.proximo_passo || '')}</div>`}
+    </div>
+    <div class="secao"><h3>Devolutiva para a escola</h3>
+      ${psi ? `<p class="subtitulo" style="margin:0 0 8px">O que a coordenação pode saber para ajudar o aluno — orientações e combinados, sem o conteúdo das sessões.</p>
+        <textarea id="dm-devolutiva" rows="3" placeholder="Ex.: aluno em acompanhamento; família orientada; sugerimos flexibilizar prazos por 2 semanas.">${esc(d.devolutiva || '')}</textarea>
+        <div class="linha-acao"><button class="botao pequeno" id="dm-salvar-dev">Salvar devolutiva</button><span id="dm-msg-dev" class="subtitulo" style="margin:0"></span></div>`
+      : d.devolutiva ? `<div class="dm-texto dm-devolutiva">${esc(d.devolutiva)}</div>` : '<p class="subtitulo">A Psicologia ainda não deixou devolutiva.</p>'}
+      ${d.desfecho ? `<p style="margin:8px 0 0"><b>Desfecho:</b> ${esc(DESFECHOS[d.desfecho] || d.desfecho)}</p>` : ''}
+    </div>
+    <div class="secao"><h3>Linha do tempo</h3>
+      ${!lerSigilo ? '<p class="subtitulo" style="margin:0 0 8px">O conteúdo dos atendimentos e reuniões é sigiloso: aqui aparecem só o tipo e a data.</p>' : ''}
+      <div class="dm-tempo">${(acoes || []).slice().reverse().map(a => `
+        <div class="dm-evento ${a.tipo === 'situacao' || a.tipo === 'devolutiva' ? 'sistema' : ''}">
+          <div class="dm-ev-cab"><b>${esc(a.tipo === 'situacao' || a.tipo === 'devolutiva' ? a.resumo || TIPOS_ACAO[a.tipo] : TIPOS_ACAO[a.tipo] || a.tipo)}</b>
+            <small>${data(a.data)} · ${esc(a.criado_nome || nomeEquipe(a.criado_por))}${a.participantes ? ' · com ' + esc(a.participantes) : ''}</small>
+            ${psi && a.pode_ler && !['situacao', 'devolutiva'].includes(a.tipo) && (a.criado_por === estado.email || estado.papel === 'admin') ? `<button class="link" data-dm-ed="${a.id}">editar</button>` : ''}</div>
+          ${a.registro ? `<div class="dm-texto sigilo">${esc(a.registro)}</div>` : !['situacao', 'devolutiva'].includes(a.tipo) && !a.pode_ler ? '<small class="subtitulo">conteúdo sigiloso</small>' : ''}
+        </div>`).join('') || '<p class="subtitulo">Nada registrado ainda.</p>'}</div>
+    </div>
+    <div class="rodape-ficha">
+      ${psi && lerSigilo ? '<button class="botao leve" id="dm-imprimir" style="margin-right:auto">Imprimir ficha (sigilosa)</button>' : ''}
+      ${psi && !ab ? '<button class="botao leve" data-dm-sit="acompanhamento">Reabrir</button>' : ''}
+      <button class="botao" id="dm-fechar">Fechar</button></div>`;
+  const fechar = () => { fecharFicha(); aoFechar?.(); };
+  $('#ficha .fechar').onclick = fechar; $('#dm-fechar').onclick = fechar;
+  const mudar = async (dados, msgEl) => {
+    const { error: e } = await db.from('demandas_psico').update(dados).eq('id', id);
+    if (e) { if (msgEl) { msgEl.textContent = e.message; msgEl.style.color = 'var(--erro)'; } else alert(e.message); return false; }
+    carregarAlertaDemandas(); return true;
+  };
+  document.querySelectorAll('[data-dm-sit]').forEach(b => b.onclick = async () => { b.disabled = true; if (await mudar({ situacao: b.dataset.dmSit })) recarregar(); else b.disabled = false; });
+  document.querySelectorAll('[data-dm-acao]').forEach(b => b.onclick = () => formAcaoDemanda(d, b.dataset.dmAcao, null, recarregar));
+  if ($('#dm-outra')) $('#dm-outra').onchange = (e) => e.target.value && formAcaoDemanda(d, e.target.value, null, recarregar);
+  document.querySelectorAll('[data-dm-ed]').forEach(b => b.onclick = async () => {
+    const { data: a } = await db.from('demanda_acoes').select('*').eq('id', Number(b.dataset.dmEd)).maybeSingle();
+    if (a) formAcaoDemanda(d, a.tipo, a, recarregar);
+  });
+  if ($('#dm-concluir')) $('#dm-concluir').onclick = () => formConcluirDemanda(d, recarregar);
+  if ($('#dm-editar')) $('#dm-editar').onclick = () => formDemanda(null, d, recarregar);
+  if ($('#dm-salvar-sit')) $('#dm-salvar-sit').onclick = async () => {
+    if (await mudar({ situacao: $('#dm-sit').value, proxima_data: $('#dm-prox-data').value || null, proximo_passo: $('#dm-prox').value.trim() || null }, $('#dm-msg-sit'))) recarregar();
+  };
+  if ($('#dm-salvar-dev')) $('#dm-salvar-dev').onclick = async () => {
+    if (await mudar({ devolutiva: $('#dm-devolutiva').value.trim() || null }, $('#dm-msg-dev'))) recarregar();
+  };
+  if ($('#dm-imprimir')) $('#dm-imprimir').onclick = () => imprimirDemanda(d, al, acoes || []);
+}
+
+// ---------- registrar uma ação (atendimento, reunião, encaminhamento…) ----------
+function formAcaoDemanda(d, tipo, a, voltar) {
+  const novo = !a;
+  a = a || { data: hojeLocal(), participantes: '', registro: '' };
+  const sugestao = { reuniao_pais: 'Ex.: mãe e pai', reuniao_coordenacao: 'Ex.: coordenadora Ana', reuniao_professores: 'Ex.: prof. de Matemática', atendimento_grupo: 'Ex.: 4 alunos da 2ª série', encaminhamento_externo: 'Ex.: CAPSij Sul, UBS do bairro', notificacao_ct: 'Ex.: Conselho Tutelar Região Sul' }[tipo] || '';
+  const guia = {
+    atendimento_individual: 'Demanda trazida, o que foi trabalhado, como o aluno estava, combinados e próximos passos.',
+    reuniao_pais: 'Quem participou, o que foi apresentado à família, orientações dadas e combinados.',
+    reuniao_coordenacao: 'Assunto tratado, o que foi combinado com a escola (sem expor o conteúdo das sessões).',
+    encaminhamento_externo: 'Para onde, por quê, se houve documento de encaminhamento e se a família aceitou.',
+    notificacao_ct: 'Data, forma (ofício, telefone, presencial), protocolo/número e quem recebeu.',
+  }[tipo] || 'Registro objetivo do que aconteceu.';
+  $('#ficha').classList.remove('largo');
+  $('#ficha').innerHTML = `
+    <div class="modal-topo"><div><h2 class="titulo-atendimento">${esc(TIPOS_ACAO[tipo] || 'Ação')}</h2>
+      <span class="tag-atendimento">Sigiloso</span> <span class="etiqueta">${esc(estado.alunos.get(d.aluno_id)?.nome || '')} · demanda nº ${d.id}</span></div>
+      <button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="secao"><div class="form-edicao">
+      <div><label for="ac-data">Data</label><input type="date" id="ac-data" value="${esc(a.data || hojeLocal())}"></div>
+      <div><label for="ac-part">Participantes (opcional)</label><input type="text" id="ac-part" value="${esc(a.participantes || '')}" placeholder="${esc(sugestao)}"></div>
+      <div class="largo"><label for="ac-registro">Registro</label><textarea id="ac-registro" rows="8" placeholder="${esc(guia)}">${esc(a.registro || '')}</textarea></div>
+      ${novo ? `<div><label for="ac-prox-data">Próximo retorno (opcional)</label><input type="date" id="ac-prox-data" value="${esc(d.proxima_data || '')}"></div>
+      <div><label for="ac-prox">Próximo passo (opcional)</label><input type="text" id="ac-prox" value="${esc(d.proximo_passo || '')}"></div>` : ''}
+    </div>
+    <p class="subtitulo" style="margin:10px 0 0">Só quem lê relatórios psicológicos vê este texto. A coordenação vê apenas que houve "${esc(TIPOS_ACAO[tipo])}" nesta data.
+      ${['atendimento_individual', 'atendimento_grupo'].includes(tipo) ? 'O atendimento também entra no histórico do aluno como Relatório de Atendimento.' : ''}</p></div>
+    <div id="msg-ac" class="aviso erro escondido" style="margin:0 24px 14px"></div>
+    <div class="rodape-ficha">
+      ${novo ? '' : '<button class="botao leve" id="ac-apagar" style="margin-right:auto">Apagar…</button>'}
+      <button class="botao leve" id="ac-voltar">Voltar</button>
+      <button class="botao verde" id="ac-salvar">${novo ? 'Registrar' : 'Salvar'}</button></div>`;
+  $('#ficha .fechar').onclick = voltar; $('#ac-voltar').onclick = voltar;
+  const erro = (m) => { $('#msg-ac').textContent = m; $('#msg-ac').classList.remove('escondido'); $('#ac-salvar').disabled = false; };
+  $('#ac-salvar').onclick = async () => {
+    const registro = $('#ac-registro').value.trim();
+    if (!$('#ac-data').value) return erro('Informe a data.');
+    if (registro.length < 5) return erro('Escreva o registro.');
+    $('#ac-salvar').disabled = true;
+    const dados = { data: $('#ac-data').value, participantes: $('#ac-part').value.trim() || null, registro };
+    const { error } = novo ? await db.from('demanda_acoes').insert({ ...dados, demanda_id: d.id, tipo }) : await db.from('demanda_acoes').update(dados).eq('id', a.id);
+    if (error) return erro(error.message);
+    if (novo) {
+      // a primeira ação já tira a demanda de "nova"; encaminhamento externo muda a situação
+      const sit = tipo === 'encaminhamento_externo' ? 'encaminhada'
+        : d.situacao === 'nova' ? (['acolhimento', 'anotacao'].includes(tipo) ? 'acolhida' : 'acompanhamento')
+        : d.situacao === 'acolhida' && !['acolhimento', 'anotacao'].includes(tipo) ? 'acompanhamento' : null;
+      const mud = { proxima_data: $('#ac-prox-data').value || d.proxima_data || null, proximo_passo: $('#ac-prox').value.trim() || d.proximo_passo || null };
+      if (sit && sit !== d.situacao) mud.situacao = sit;
+      await db.from('demandas_psico').update(mud).eq('id', d.id);
+      carregarAlertaDemandas();
+    }
+    voltar();
+  };
+  if ($('#ac-apagar')) $('#ac-apagar').onclick = async () => {
+    if (!confirm('Apagar este registro? Não dá para desfazer.')) return;
+    const { error } = await db.from('demanda_acoes').delete().eq('id', a.id);
+    if (error) return erro(error.message);
+    voltar();
+  };
+}
+
+// ---------- concluir com desfecho e devolutiva ----------
+function formConcluirDemanda(d, voltar) {
+  $('#ficha').classList.remove('largo');
+  $('#ficha').innerHTML = `
+    <div class="modal-topo"><div><h2>Concluir atendimento</h2><span class="etiqueta">${esc(estado.alunos.get(d.aluno_id)?.nome || '')} · demanda nº ${d.id}</span></div>
+      <button class="fechar" aria-label="Fechar">×</button></div>
+    <div class="secao"><div class="form-edicao">
+      <div class="largo"><label for="cc-desfecho">Como terminou</label><select id="cc-desfecho">
+        ${Object.entries(DESFECHOS).map(([k, n]) => `<option value="${k}" ${d.desfecho === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="largo"><label for="cc-devolutiva">Devolutiva para a escola</label>
+        <textarea id="cc-devolutiva" rows="5" placeholder="O que a coordenação precisa saber para ajudar o aluno: orientações, combinados e sinais de alerta. Não inclua o conteúdo das sessões.">${esc(d.devolutiva || '')}</textarea></div>
+    </div>
+    <p class="subtitulo" style="margin:10px 0 0">Quem enviou a demanda vê a devolutiva e o desfecho. Os registros dos atendimentos continuam sigilosos e guardados (o CFP pede guarda mínima de 5 anos).</p></div>
+    <div id="msg-cc" class="aviso erro escondido" style="margin:0 24px 14px"></div>
+    <div class="rodape-ficha"><button class="botao leve" id="cc-voltar">Voltar</button><button class="botao verde" id="cc-salvar">Concluir</button></div>`;
+  $('#ficha .fechar').onclick = voltar; $('#cc-voltar').onclick = voltar;
+  $('#cc-salvar').onclick = async () => {
+    const dev = $('#cc-devolutiva').value.trim();
+    const erro = (m) => { $('#msg-cc').textContent = m; $('#msg-cc').classList.remove('escondido'); $('#cc-salvar').disabled = false; };
+    if (dev.length < 10) return erro('Escreva a devolutiva para a escola.');
+    $('#cc-salvar').disabled = true;
+    const { error } = await db.from('demandas_psico').update({ situacao: 'concluida', desfecho: $('#cc-desfecho').value, devolutiva: dev, proxima_data: null }).eq('id', d.id);
+    if (error) return erro(error.message);
+    carregarAlertaDemandas();
+    voltar();
+  };
+}
+
+function imprimirDemanda(d, al, acoes) {
+  $('#impressao').innerHTML = `<div class="imp-ocorrencia imp-atendimento">
+    <div class="imp-topo"><h1>FICHA DE ACOMPANHAMENTO PSICOLÓGICO</h1><span>Documento sigiloso · demanda nº ${d.id} · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
+    <div class="imp-cab-aluno">${htmlFoto(al, false)}
+      <div><div class="campo-imp"><b>Aluno</b>${esc(al.nome)} · ${esc(nomeTurma(d.turma_id) || '')}</div>
+        <div class="campo-imp"><b>Motivo</b>${esc(MOTIVOS_DEMANDA[d.motivo] || d.motivo)} · prioridade ${esc(PRIORIDADES[d.prioridade]?.nome || '')}</div>
+        <div class="campo-imp"><b>Encaminhado por</b>${esc(nomeEquipe(d.solicitante))} (${esc(ORIGENS_DEMANDA[d.origem] || '')}) em ${new Date(d.criado_em).toLocaleDateString('pt-BR')}</div>
+        <div class="campo-imp"><b>Situação</b>${esc(SITUACOES_DEMANDA[d.situacao])}${d.desfecho ? ' · ' + esc(DESFECHOS[d.desfecho]) : ''}</div></div></div>
+    <div class="imp-oc-item"><div class="campo-imp"><b>Descrição do pedido</b>${esc(d.descricao).replace(/\n/g, '<br>')}</div></div>
+    ${acoes.filter(a => !['situacao', 'devolutiva'].includes(a.tipo)).map(a => `<div class="imp-oc-item"><div class="campo-imp"><b>${data(a.data)} · ${esc(TIPOS_ACAO[a.tipo] || a.tipo)}${a.participantes ? ' · ' + esc(a.participantes) : ''}</b>
+      ${esc(a.registro || '').replace(/\n/g, '<br>')}</div></div>`).join('')}
+    <div class="imp-oc-item"><div class="campo-imp"><b>Devolutiva para a escola</b>${esc(d.devolutiva || '—').replace(/\n/g, '<br>')}</div></div>
+    <div class="imp-assinaturas"><div>Psicólogo(a) · CRP</div></div></div>`;
+  imprimirQuandoCarregar();
+}
+
 async function paginaOcorrencias() {
   const veOc = permite('ocorrencias'), veAt = permite('ocorrencias') || permite('atendimento');
   if (!veOc && !veAt) return irPara('turmas');
@@ -3062,7 +3510,7 @@ const TABELAS_COPIA = ['turmas', 'alunos', 'responsaveis', 'aluno_responsavel', 
   'pendencias_notas', 'vestibulares', 'notas_corte', 'horarios', 'folhas_frequencia', 'chamadas',
   'frequencia', 'atestados', 'saidas', 'eventos', 'evento_alunos', 'ocorrencias', 'atendimentos', 'registro_aulas',
   'faltas_professores', 'avisos_familia', 'olimpiadas', 'olimpiada_resultados', 'olimpiada_agenda', 'olimpiada_varreduras', 'lembretes', 'lembretes_vistos', 'copias_seguranca', 'historico',
-  'acessos_sensiveis', 'registro_entradas', 'revisoes_acesso'];
+  'acessos_sensiveis', 'registro_entradas', 'revisoes_acesso', 'demandas_psico', 'demanda_acoes'];
 // tabelas sem coluna id: ordem fixa para a leitura em partes de 1000 não pular nem repetir linhas
 const ORDEM_COPIA = { frequencia: ['chamada_id', 'aluno_id'], notas_questao: ['questao_id', 'aluno_id'], segunda_chamada: ['planilha_id', 'aluno_id'],
   sem_multiplicador: ['planilha_id', 'aluno_id'], aluno_responsavel: ['aluno_id', 'responsavel_id'], evento_alunos: ['evento_id', 'aluno_id'],
@@ -7097,6 +7545,7 @@ async function avisosSegurancaInicio() {
   } catch (e) { /* aviso opcional */ }
 }
 async function paginaInicio() {
+  if (estado.papel === 'psicologia') return paginaPsicologia('inicio');   // a Psicologia começa pela fila de demandas
   const hoje = hojeLocal();
   const nomeCurto = String(estado.nome || '').split(' ')[0];
   const veFreq = permite('frequencia'), veOc = permite('ocorrencias'), veReg = permite('registros'), veAt = permite('atestados') || veFreq;
