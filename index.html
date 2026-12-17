@@ -2734,13 +2734,23 @@ function imprimirDemanda(d, al, acoes) {
   imprimirQuandoCarregar();
 }
 
+// o banco entrega no máximo 1000 linhas por vez: busca em páginas até acabar
+async function buscarLinhas(consulta, porVez = 1000) {
+  const tudo = [];
+  for (let de = 0; ; de += porVez) {
+    const { data, error } = await consulta().range(de, de + porVez - 1);
+    if (error) return { data: tudo, error };
+    tudo.push(...(data || []));
+    if (!data || data.length < porVez) return { data: tudo, error: null };
+  }
+}
 async function paginaOcorrencias() {
   const veOc = permite('ocorrencias'), veAt = permite('ocorrencias') || permite('atendimento');
   if (!veOc && !veAt) return irPara('turmas');
   $('#conteudo').innerHTML = '<div class="carregando">Carregando ocorrências…</div>';
   const [oc, at] = await Promise.all([
-    veOc ? db.from('ocorrencias').select('*').order('data', { ascending: false }).limit(2000) : Promise.resolve({ data: [] }),
-    db.from('atendimentos_lista').select('*').order('data', { ascending: false }).limit(2000),
+    veOc ? buscarLinhas(() => db.from('ocorrencias').select('*').order('data', { ascending: false }).order('id', { ascending: false })) : Promise.resolve({ data: [] }),
+    buscarLinhas(() => db.from('atendimentos_lista').select('*').order('data', { ascending: false }).order('id', { ascending: false })),
   ]);
   if (oc.error) return erroNaTela(oc.error);
   const chave = (x) => x.data + String(x.id).padStart(9, '0');
@@ -2754,7 +2764,7 @@ async function paginaOcorrencias() {
   $('#conteudo').innerHTML = `
     <div class="barra"><h1>Ocorrências</h1><div class="espaco"></div>
       <button class="botao leve" id="oc-imprimir-lista">Imprimir lista</button>
-      ${veOc ? '<button class="botao leve" id="oc-imprimir-alunos" title="Uma folha por aluno, com foto, igual à impressão da ficha, num documento só. Escolha a turma no filtro abaixo para imprimir só ela.">Imprimir fichas · todas as turmas</button>' : ''}
+      ${veOc ? '<button class="botao leve" id="oc-imprimir-alunos" title="Uma folha por aluno, com foto e todas as ocorrências (em aberto e resolvidas), num documento só. Escolha a turma no filtro abaixo para imprimir só ela.">Imprimir fichas · todas as turmas</button>' : ''}
       ${permite('atendimento', 'editar') ? '<button class="botao verde" id="at-novo">+ Relatório de atendimento</button>' : ''}
       ${permite('ocorrencias', 'editar') ? '<button class="botao" id="oc-nova">+ Registrar ocorrência</button>' : ''}</div>
     <p class="subtitulo">Clique no nome do aluno para abrir a ficha. Os relatórios de atendimento psicológico aparecem em verde${permite('atendimento') ? '' : ' (o texto deles é sigiloso)'}.</p>
@@ -2820,12 +2830,16 @@ async function paginaOcorrencias() {
   if ($('#at-novo')) $('#at-novo').onclick = () => formAtendimento(null, null, depois);
   if ($('#oc-imprimir-alunos')) $('#oc-imprimir-alunos').onclick = async () => {
     // uma folha por aluno (foto, responsáveis e as ocorrências), todas num documento só
+    // como na impressão da ficha: todas as ocorrências do aluno (em aberto e resolvidas)
+    const busca = semAcento(f.nome.trim());
     const porAluno = new Map();
-    visiveis.filter(o => o._tipo !== 'atendimento').forEach(o => {
+    todas.filter(o => o._tipo !== 'atendimento' && (!f.tipo || o._tipo === f.tipo)
+      && (!f.turma || String(turmaDe(o.aluno_id)?.turma_id) === f.turma)
+      && (!busca || semAcento(estado.alunos.get(o.aluno_id)?.nome || '').includes(busca))).forEach(o => {
       if (!porAluno.has(o.aluno_id)) porAluno.set(o.aluno_id, []);
       porAluno.get(o.aluno_id).push(o);
     });
-    if (!porAluno.size) return alert('Não há ocorrências com esses filtros. Dica: em "Em aberto" escolha "Todas".');
+    if (!porAluno.size) return alert('Não há ocorrências para imprimir com essa turma/tipo.');
     const b = $('#oc-imprimir-alunos'), txt = b.textContent;
     b.disabled = true; b.textContent = 'Preparando…';
     try {
