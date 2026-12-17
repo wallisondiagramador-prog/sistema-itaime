@@ -447,6 +447,9 @@
   .perm-tabela td, .perm-tabela th { padding: 8px 10px; vertical-align: middle; }
   .perm-tabela tr.perm-mudou td { background: #fff7e6; }
   .hist-tabela td { vertical-align: top; font-size: 13.5px; }
+  .recurso-linha { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--borda); cursor: pointer; font-weight: 400; }
+  .recurso-linha input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--verde); }
+  .recurso-linha span { display: flex; flex-direction: column; gap: 2px; } .recurso-linha small { color: var(--suave); }
   .seg-bloco { margin-bottom: 30px; } .seg-bloco h2 { font-size: 18px; } .seg-bloco .linha-acao { margin-top: 12px; }
   .hist-mudou div { margin: 1px 0; } .hist-mudou b { font-weight: 600; color: var(--suave); }
   .acao-hist { font-weight: 700; } .acao-hist.criou { color: var(--verde); } .acao-hist.alterou { color: #9a6a00; } .acao-hist.apagou { color: var(--erro); }
@@ -1148,6 +1151,7 @@ async function iniciar() {
     mensagem('Sua senha foi redefinida pelo administrador. Crie agora a sua senha nova (mínimo 8 caracteres, diferente da temporária).');
     return; } } catch (e) { /* banco sem o 36: segue */ }
 
+  await carregarRecursos();
   $('#nome-usuario').textContent = estado.nome;
   $('#papel-usuario').textContent = NOMES_PAPEL[papel];
   document.querySelectorAll('nav button[data-pagina]').forEach(b => b.classList.toggle('escondido', !podePagina(b.dataset.pagina)));
@@ -1287,7 +1291,7 @@ function podePagina(pagina) {
   if (pagina === 'ocorrencias') return permite('ocorrencias') || permite('atendimento');
   if (pagina === 'professores') return permite('professores') || permite('registros');
   if (pagina === 'inicio') return true;
-  if (pagina === 'psicologia') return (permite('demandas') || permite('atendimento', 'editar')) && estado.papel !== 'psicologia';
+  if (pagina === 'psicologia') return recursoAtivo('demandas_psicologia') && (permite('demandas') || permite('atendimento', 'editar')) && estado.papel !== 'psicologia';
   return permite(MODULO_PAGINA[pagina] || pagina);
 }
 function primeiraPagina() {
@@ -2338,8 +2342,19 @@ const DESFECHOS = {
   familia_nao_compareceu: 'Família não compareceu / não deu retorno', nao_procede: 'Não era demanda da Psicologia', outro: 'Outro',
 };
 const campoDm = (rotulo, valor) => `<div class="campo"><small>${rotulo}</small><div>${valor ? esc(valor) : '<span class="vazio">—</span>'}</div></div>`;
+// RECURSOS DO SISTEMA: o administrador liga/desliga (Painel admin → Recursos). Sem a tabela, tudo fica ligado.
+const RECURSOS = [
+  { chave: 'demandas_psicologia', nome: 'Demandas para a Psicologia',
+    desc: 'Menu Psicologia, botão "Encaminhar à Psicologia" na ficha do aluno e fila de demandas no Início da Psicologia. Desligado, tudo fica escondido e nenhum dado é apagado.' },
+];
+async function carregarRecursos() {
+  estado.recursos = {};
+  try { const { data, error } = await db.from('config_sistema').select('chave, valor'); if (!error) (data || []).forEach(r => { estado.recursos[r.chave] = r.valor; }); }
+  catch (e) { /* sem a tabela: tudo ligado */ }
+}
+const recursoAtivo = (chave) => estado.recursos?.[chave] !== false;
 const ehPsicologia = () => permite('atendimento', 'editar');
-const podeEnviarDemanda = () => permite('demandas', 'editar') || ehPsicologia();
+const podeEnviarDemanda = () => recursoAtivo('demandas_psicologia') && (permite('demandas', 'editar') || ehPsicologia());
 const abertaDemanda = (d) => !['concluida', 'cancelada'].includes(d.situacao);
 function prazoDemanda(d) {
   const p = PRIORIDADES[d.prioridade] || PRIORIDADES.media;
@@ -2362,7 +2377,7 @@ async function carregarNomesEquipe() {
 async function carregarAlertaDemandas() {
   const botao = estado.papel === 'psicologia' ? document.querySelector('nav button[data-pagina="inicio"]') : $('#nav-psicologia');
   document.querySelectorAll('.balao-dm').forEach(b => b.remove());
-  if (!ehPsicologia() || !botao) return;
+  if (!ehPsicologia() || !botao || !recursoAtivo('demandas_psicologia')) return;
   try {
     const { data, error } = await db.rpc('demandas_resumo');
     const r = !error && data?.[0];
@@ -2387,7 +2402,7 @@ function protocoloRiscoHtml(d, acoes) {
 }
 
 async function paginaPsicologia(extra) {
-  if (!permite('demandas') && !ehPsicologia()) return irPara(primeiraPagina());
+  if ((!permite('demandas') && !ehPsicologia()) || !recursoAtivo('demandas_psicologia')) return irPara(primeiraPagina());
   $('#conteudo').innerHTML = '<div class="carregando">Carregando demandas…</div>';
   await carregarNomesEquipe();
   const { data, error } = await db.from('demandas_psico').select('*').order('criado_em', { ascending: false }).limit(2000);
@@ -3625,6 +3640,29 @@ async function painelSeguranca() {
 }
 
 // ---------- Privacidade (LGPD): ex-alunos e anonimização ----------
+// ---------- Recursos do sistema: mostrar ou esconder partes do sistema para todos ----------
+// fica dentro de Painel admin → Usuários e permissões
+async function montarRecursos(alvo) {
+  if (!alvo) return;
+  await carregarRecursos();
+  alvo.innerHTML = `
+      <h3>Recursos do sistema</h3>
+      <p class="subtitulo" style="margin:0 0 4px">Ligue ou desligue partes do sistema para todos os usuários. Desligar só esconde; nenhum dado é apagado.</p>
+      ${RECURSOS.map(r => `<label class="recurso-linha"><input type="checkbox" data-recurso="${r.chave}" ${recursoAtivo(r.chave) ? 'checked' : ''}>
+        <span><strong>${esc(r.nome)}</strong><small>${esc(r.desc)}</small></span></label>`).join('')}
+      <div id="rec-msg" class="subtitulo"></div>`;
+  document.querySelectorAll('[data-recurso]').forEach(c => c.onchange = async () => {
+    const chave = c.dataset.recurso, valor = c.checked;
+    c.disabled = true;
+    const { error } = await db.from('config_sistema').upsert({ chave, valor, atualizado_em: new Date().toISOString(), atualizado_por: estado.email }, { onConflict: 'chave' });
+    c.disabled = false;
+    if (error) { c.checked = !valor; $('#rec-msg').textContent = error.message; return; }
+    estado.recursos[chave] = valor;
+    document.querySelectorAll('nav button[data-pagina]').forEach(b => b.classList.toggle('escondido', !podePagina(b.dataset.pagina)));
+    carregarAlertaDemandas();
+    $('#rec-msg').textContent = `${RECURSOS.find(r => r.chave === chave)?.nome}: ${valor ? 'ligado' : 'desligado'}. Quem já está com o sistema aberto vê a mudança ao recarregar a página.`;
+  });
+}
 async function painelLgpd() {
   const anos = estado.lgpdAnos || 2;
   const { data: lista, error } = await db.rpc('ex_alunos_lgpd', { p_anos: anos });
@@ -3751,10 +3789,12 @@ async function painelUsuarios() {
       </div>
       <p class="subtitulo" style="margin-top:14px">
         <strong>Administrador:</strong> tudo, inclusive este painel · <strong>Coordenação:</strong> quase tudo, inclusive documentos e responsáveis ·
-        <strong>Professor</strong> e <strong>Consulta:</strong> turmas, notas e horários só para ver · <strong>Psicologia:</strong> Turmas e Ocorrências, e registra relatórios de atendimento ·
+        <strong>Professor</strong> e <strong>Consulta:</strong> turmas, notas e horários só para ver · <strong>Psicologia:</strong> Turmas e Ocorrências, registra relatórios de atendimento e trata as demandas ·
         <strong>Sem acesso:</strong> não vê nada. CPF, RG, endereço e responsáveis aparecem só para Administrador e Coordenação.
         As mudanças valem no próximo acesso da pessoa.</p>
-    </div>`;
+    </div>
+    <div class="painel" id="painel-recursos"></div>`;
+  montarRecursos($('#painel-recursos'));
   const msg = (sel, t, erro) => { const m = $(sel); m.textContent = t; m.classList.toggle('erro', !!erro); m.classList.remove('escondido'); };
   $('#form-usuario').onsubmit = async (e) => {
     e.preventDefault();
@@ -7545,7 +7585,7 @@ async function avisosSegurancaInicio() {
   } catch (e) { /* aviso opcional */ }
 }
 async function paginaInicio() {
-  if (estado.papel === 'psicologia') return paginaPsicologia('inicio');   // a Psicologia começa pela fila de demandas
+  if (estado.papel === 'psicologia' && recursoAtivo('demandas_psicologia')) return paginaPsicologia('inicio');   // a Psicologia começa pela fila de demandas
   const hoje = hojeLocal();
   const nomeCurto = String(estado.nome || '').split(' ')[0];
   const veFreq = permite('frequencia'), veOc = permite('ocorrencias'), veReg = permite('registros'), veAt = permite('atestados') || veFreq;
