@@ -501,6 +501,7 @@
   .imp-oc-item { border-top: 1px solid #ccc; padding: 8px 0; break-inside: avoid; }
   .imp-cab-aluno + .imp-oc-item { border-top: 0; }
   .imp-oc-item .campo-imp { margin: 4px 0; }
+  .imp-oc-lote > .imp-ocorrencia + .imp-ocorrencia { break-before: page; page-break-before: always; }
   .acoes-ficha { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .form-edicao { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 16px; }
   .form-edicao label { margin: 8px 0 4px; font-size: 12.5px; color: var(--suave); }
@@ -1615,10 +1616,10 @@ function imprimirCarometro(turma, lista) {
   imprimirQuandoCarregar();
 }
 // espera as fotos da folha carregarem antes de abrir a impressão (no máximo 4 segundos)
-function imprimirQuandoCarregar() {
+function imprimirQuandoCarregar(espera = 4000) {
   const imgs = [...document.querySelectorAll('#impressao img')];
   const carregadas = Promise.all(imgs.map(i => i.complete ? 1 : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); })));
-  const limite = new Promise(r => setTimeout(r, 4000));
+  const limite = new Promise(r => setTimeout(r, espera));
   Promise.race([carregadas, limite]).then(() => window.print());
 }
 
@@ -2282,10 +2283,15 @@ function mostrarOcorrencias(f) {
 }
 // Impressão: foto, nome do aluno e do responsável no topo; depois as ocorrências e as assinaturas
 function imprimirOcorrencias(f, lista) {
+  $('#impressao').innerHTML = htmlOcorrenciasAluno(f, lista);
+  imprimirQuandoCarregar();
+}
+// folha de ocorrências de um aluno (a mesma usada na impressão individual e na impressão de todos)
+function htmlOcorrenciasAluno(f, lista) {
   const { a, basico, responsaveis, nomeTurmaAluno } = f;
   const nomesResp = (responsaveis || []).map(r => r.nome).filter(Boolean);
   const umaSo = lista.length === 1;
-  $('#impressao').innerHTML = `<div class="imp-ocorrencia">
+  return `<div class="imp-ocorrencia">
     <div class="imp-topo"><h1>${umaSo ? 'REGISTRO DE OCORRÊNCIA' : 'OCORRÊNCIAS DO ALUNO'}</h1><span>ITA-IME · impresso em ${new Date().toLocaleDateString('pt-BR')}</span></div>
     <div class="imp-cab-aluno">${htmlFoto(basico || a, false)}
       <div><div class="campo-imp"><b>Aluno</b>${esc(a.nome)}${nomeTurmaAluno ? ' · ' + esc(nomeTurmaAluno) : ''}</div>
@@ -2299,7 +2305,6 @@ function imprimirOcorrencias(f, lista) {
       <div class="campo-imp"><b>Responsável avisado</b>${o.responsavel_avisado ? 'Sim' + (o.data_aviso ? ', em ' + esc(data(o.data_aviso)) : '') : 'Não'}</div>
     </div>`).join('')}
     <div class="imp-assinaturas"><div>Aluno</div><div>Responsável</div><div>Coordenação</div></div></div>`;
-  imprimirQuandoCarregar();
 }
 // Página com todas as ocorrências (e os relatórios de atendimento, em verde)
 // =====================================================================
@@ -2733,6 +2738,7 @@ async function paginaOcorrencias() {
   $('#conteudo').innerHTML = `
     <div class="barra"><h1>Ocorrências</h1><div class="espaco"></div>
       <button class="botao leve" id="oc-imprimir-lista">Imprimir lista</button>
+      ${veOc ? '<button class="botao leve" id="oc-imprimir-alunos" title="Uma folha por aluno, com foto, igual à impressão da ficha, num documento só. Escolha a turma no filtro abaixo para imprimir só ela.">Imprimir fichas · todas as turmas</button>' : ''}
       ${permite('atendimento', 'editar') ? '<button class="botao verde" id="at-novo">+ Relatório de atendimento</button>' : ''}
       ${permite('ocorrencias', 'editar') ? '<button class="botao" id="oc-nova">+ Registrar ocorrência</button>' : ''}</div>
     <p class="subtitulo">Clique no nome do aluno para abrir a ficha. Os relatórios de atendimento psicológico aparecem em verde${permite('atendimento') ? '' : ' (o texto deles é sigiloso)'}.</p>
@@ -2757,6 +2763,7 @@ async function paginaOcorrencias() {
   const desenhar = () => {
     f.turma = $('#oc-f-turma').value; f.tipo = $('#oc-f-tipo').value; f.situacao = $('#oc-f-situacao')?.value || 'todas'; f.nome = $('#oc-f-nome').value;
     const busca = semAcento(f.nome.trim());
+    if ($('#oc-imprimir-alunos')) $('#oc-imprimir-alunos').textContent = 'Imprimir fichas · ' + (f.turma ? nomeTurma(Number(f.turma)) : 'todas as turmas');
     visiveis = todas.filter(o => {
       const m = turmaDe(o.aluno_id), al = estado.alunos.get(o.aluno_id);
       if (f.turma && String(m?.turma_id) !== f.turma) return false;
@@ -2795,6 +2802,34 @@ async function paginaOcorrencias() {
   const depois = async () => { fecharFicha(); await carregarContOc(); paginaOcorrencias(); };
   if ($('#oc-nova')) $('#oc-nova').onclick = () => formOcorrencia(null, null, depois);
   if ($('#at-novo')) $('#at-novo').onclick = () => formAtendimento(null, null, depois);
+  if ($('#oc-imprimir-alunos')) $('#oc-imprimir-alunos').onclick = async () => {
+    // uma folha por aluno (foto, responsáveis e as ocorrências), todas num documento só
+    const porAluno = new Map();
+    visiveis.filter(o => o._tipo !== 'atendimento').forEach(o => {
+      if (!porAluno.has(o.aluno_id)) porAluno.set(o.aluno_id, []);
+      porAluno.get(o.aluno_id).push(o);
+    });
+    if (!porAluno.size) return alert('Não há ocorrências com esses filtros. Dica: em "Em aberto" escolha "Todas".');
+    const b = $('#oc-imprimir-alunos'), txt = b.textContent;
+    b.disabled = true; b.textContent = 'Preparando…';
+    try {
+      const ids = [...porAluno.keys()];
+      const resp = new Map();
+      if (veTudo()) {
+        for (let i = 0; i < ids.length; i += 150) {
+          const { data: rs } = await db.from('aluno_responsavel').select('aluno_id, responsaveis(nome)').in('aluno_id', ids.slice(i, i + 150));
+          (rs || []).forEach(x => { if (x.responsaveis) { if (!resp.has(x.aluno_id)) resp.set(x.aluno_id, []); resp.get(x.aluno_id).push(x.responsaveis); } });
+        }
+      }
+      const ordemTurma = (id) => estado.turmas.findIndex(t => t.id === turmaDe(id)?.turma_id);
+      const alunos = ids.map(id => ({ id, a: estado.alunos.get(id) || { id, nome: 'Aluno ' + id }, ordem: ordemTurma(id) }))
+        .sort((x, y) => (x.ordem - y.ordem) || x.a.nome.localeCompare(y.a.nome));
+      $('#impressao').innerHTML = `<div class="imp-oc-lote">${alunos.map(x => htmlOcorrenciasAluno({
+        a: x.a, basico: x.a, responsaveis: resp.get(x.id) || [], nomeTurmaAluno: nomeTurma(turmaDe(x.id)?.turma_id) || '',
+      }, porAluno.get(x.id).slice().sort((p, q) => (q.data + String(q.id).padStart(9, '0')).localeCompare(p.data + String(p.id).padStart(9, '0'))))).join('')}</div>`;
+      imprimirQuandoCarregar(20000);
+    } finally { b.disabled = false; b.textContent = txt; }
+  };
   $('#oc-imprimir-lista').onclick = () => {
     const filtros = [f.turma ? nomeTurma(Number(f.turma)) : 'todas as turmas',
       { '': 'todos os tipos', ocorrencia: 'ocorrências', saida: 'saídas', atendimento: 'atendimentos' }[f.tipo],
