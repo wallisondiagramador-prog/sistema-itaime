@@ -1357,15 +1357,29 @@ window.addEventListener('popstate', (e) => {
 // =====================================================================
 // FOTOS: ficam num espaço privado; pedimos links temporários (1 hora)
 // =====================================================================
+// O link de cada foto vale 1 hora. Guardamos até quando ele vale e pedimos outro antes de vencer
+// (antes, com o sistema aberto por mais de 1 hora, as fotos viravam iniciais).
+const fotoVenceEm = new Map();
 async function carregarFotos(ids) {
-  const faltando = ids.map(id => estado.alunos.get(id)).filter(a => a?.foto && !estado.fotos.has(a.id));
+  const agora = Date.now();
+  const faltando = [...new Set(ids)].map(id => estado.alunos.get(id))
+    .filter(a => a?.foto && (!estado.fotos.has(a.id) || (fotoVenceEm.get(a.id) || 0) < agora));
   if (!faltando.length) return;
-  const caminhos = faltando.map(a => a.foto.replace(/^fotos\//, ''));
-  const { data } = await db.storage.from('fotos').createSignedUrls(caminhos, 3600);
-  (data || []).forEach((r, i) => estado.fotos.set(faltando[i].id, r.signedUrl || null));
+  for (let i = 0; i < faltando.length; i += 200) {
+    const parte = faltando.slice(i, i + 200);
+    const { data, error } = await db.storage.from('fotos').createSignedUrls(parte.map(a => a.foto.replace(/^fotos\//, '')), 3600);
+    if (error) continue; // sem internet: tenta de novo na próxima vez
+    (data || []).forEach((r, k) => {
+      estado.fotos.set(parte[k].id, r.signedUrl || null);
+      fotoVenceEm.set(parte[k].id, r.signedUrl ? agora + 50 * 60 * 1000 : agora + 5 * 60 * 1000);
+    });
+  }
 }
 // se a foto ainda não foi enviada ao Supabase, mostra as iniciais
 function semFoto(img) {
+  // a foto não abriu (link vencido ou internet falhou): na próxima tela o sistema pede um link novo
+  const al = [...estado.fotos].find(([, u]) => u === img.getAttribute('src'));
+  if (al) fotoVenceEm.set(al[0], 0);
   const d = document.createElement('div'); d.className = 'sem-foto'; d.textContent = img.dataset.ini; img.replaceWith(d);
 }
 function htmlFoto(aluno, preguicoso = true) {
@@ -1676,6 +1690,7 @@ async function abrirFicha(id, aba) {
     ${fonesWhats(bruto).map(f => `<a class="botao-whats" href="https://wa.me/${f}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp com ${esc(foneBonito(f))}">WhatsApp${fonesWhats(bruto).length > 1 ? ' ' + esc(foneBonito(f)) : ''}</a>`).join('')}</div></div>`;
   $('#fundo-ficha').classList.remove('escondido');
   $('#ficha').innerHTML = '<div class="carregando">Carregando ficha…</div>';
+  await carregarFotos([id]);
 
   let completo = null, responsaveis = [], pendencias = [], ocorrencias = [], atendimentos = [];
   const veOc = permite('ocorrencias'), veAt = permite('ocorrencias') || permite('atendimento');
@@ -2532,6 +2547,7 @@ async function abrirDemanda(id, aoFechar) {
     db.from('demandas_psico').select('*').eq('id', id).maybeSingle(),
     db.from('demanda_acoes_lista').select('*').eq('demanda_id', id).order('data').order('id')]);
   if (error || !d) { $('#ficha').innerHTML = `<div class="secao"><div class="aviso erro">${esc(error?.message || 'Demanda não encontrada.')}</div></div>`; return; }
+  await carregarFotos([d.aluno_id]);
   const al = estado.alunos.get(d.aluno_id) || { nome: 'Aluno' }, psi = ehPsicologia(), pz = prazoDemanda(d), ab = abertaDemanda(d);
   const recarregar = () => abrirDemanda(id, aoFechar);
   const lerSigilo = (acoes || []).some(a => a.pode_ler) || psi;
@@ -2821,6 +2837,7 @@ async function paginaOcorrencias() {
           (rs || []).forEach(x => { if (x.responsaveis) { if (!resp.has(x.aluno_id)) resp.set(x.aluno_id, []); resp.get(x.aluno_id).push(x.responsaveis); } });
         }
       }
+      await carregarFotos(ids);
       const ordemTurma = (id) => estado.turmas.findIndex(t => t.id === turmaDe(id)?.turma_id);
       const alunos = ids.map(id => ({ id, a: estado.alunos.get(id) || { id, nome: 'Aluno ' + id }, ordem: ordemTurma(id) }))
         .sort((x, y) => (x.ordem - y.ordem) || x.a.nome.localeCompare(y.a.nome));
