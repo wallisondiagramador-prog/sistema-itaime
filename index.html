@@ -217,7 +217,13 @@
   @media (max-width: 560px) { .in-grade { columns: 1; } .in-nums { grid-template-columns: 1fr 1fr; gap: 8px; } .in-num { padding: 10px 12px; } .in-num strong { font-size: 22px; } .in-num small { display: none; } }
   #faixa-simulacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; background: #b54708; color: #fff;
     padding: 7px 14px; font-size: 14px; font-weight: 600; text-align: center; }
-  #faixa-simulacao.escondido { display: none; }
+  #faixa-simulacao.escondido, #faixa-consulta.escondido { display: none; }
+  #faixa-consulta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; background: #1d4ed8; color: #fff;
+    padding: 7px 14px; font-size: 14px; font-weight: 600; text-align: center; }
+  #faixa-consulta .botao { background: #fff; color: #1d4ed8; }
+  #ano-sistema { width: auto; padding: 6px 8px; font-weight: 600; }
+  .cal-linha { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  @media (max-width: 640px) { .cal-linha { grid-template-columns: 1fr 1fr; } }
   #faixa-simulacao .botao { background: #fff; color: #b54708; }
   #menu-botao .barras { font-size: 18px; line-height: 1; }
   #menu-atual { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
@@ -767,6 +773,7 @@
 <section id="tela-sistema" class="escondido">
   <header>
     <div id="faixa-simulacao" class="escondido"><span id="faixa-texto"></span><button class="botao pequeno" id="sair-simulacao">Voltar ao meu acesso</button></div>
+    <div id="faixa-consulta" class="escondido"><span id="faixa-consulta-texto"></span><button class="botao pequeno" id="sair-consulta">Voltar para o ano atual</button></div>
     <div class="topo">
       <div class="marca" id="marca-topo" style="font-size:18px;cursor:pointer" title="Ir para o Início">ITA-IME</div>
       <button class="botao leve" id="menu-botao" aria-expanded="false" aria-controls="menu-principal"><span class="barras" aria-hidden="true">☰</span><span id="menu-atual">Menu</span></button>
@@ -788,6 +795,7 @@
         <button data-pagina="equipe" id="nav-equipe" class="escondido">Painel admin</button>
       </nav>
       <button class="botao leve escondido" id="bt-lembretes" title="Lembretes">🔔 <span></span></button>
+      <select id="ano-sistema" class="escondido" title="Ano letivo (anos anteriores: só consulta)" aria-label="Ano letivo"></select>
       <div class="usuario"><strong id="nome-usuario"></strong><span id="papel-usuario"></span></div>
       <button class="botao leve" id="sair">Sair</button>
     </div>
@@ -821,9 +829,10 @@ const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_tMp35-YZV9F0KmQnd_DVQg_P2tHLJGU';
 // Fica desligada enquanto esta chave estiver vazia. Para ligar: criar o site no Turnstile, colar aqui a
 // "Site Key" (pública) e colar a "Secret Key" no Supabase (Authentication → Attack Protection → CAPTCHA).
 const TURNSTILE_CHAVE = '';
-let ANO_LETIVO = 2026; // o ano verdadeiro vem do banco ao entrar (config_sistema → ano_letivo)
+let ANO_LETIVO = 2026; // o ano que o sistema está mostrando (vem do banco ao entrar; pode ser um ano antigo, só para consulta)
+let ANO_ATUAL = 2026;   // o ano letivo em andamento (config_sistema → ano_letivo)
 // frequência conta por ano do calendário: em 1º de janeiro começa do zero (o ano anterior fica guardado)
-const anoFreq = () => Number(hojeLocal().slice(0, 4));
+const anoFreq = () => ANO_LETIVO; // a frequência acompanha o ano do sistema (e o seletor de ano)
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
 
@@ -866,10 +875,13 @@ function erroAmigavel(err) {
     };
   } catch (e) { /* se a biblioteca mudar, o sistema segue funcionando com as mensagens originais */ }
 })();
-// Modo "Ver como" (simulação do administrador): nada é gravado, apagado ou enviado.
+// Modo "Ver como" (simulação do administrador) e consulta de ano antigo: nada é gravado, apagado ou enviado.
 const MSG_SIMULACAO = 'Você está no modo "Ver como": nada é salvo. Clique em "Voltar ao meu acesso" para fazer alterações.';
+const msgBloqueio = () => estado.simulando ? MSG_SIMULACAO : `Você está consultando ${ANO_LETIVO}: só leitura. Volte para ${ANO_ATUAL} para fazer alterações.`;
+const bloqueado = () => estado.simulando || estado.consulta;
+const RPC_QUE_GRAVA = /^(salvar_|matricular_|mudar_|marcar_|cadastrar_|editar_|apagar_|reativar_|substituir_|virada_|desfazer_|admin_)/;
 const respostaBloqueada = () => {
-  const r = { data: null, error: { message: MSG_SIMULACAO } };
+  const r = { data: null, error: { message: msgBloqueio() } };
   const falso = new Proxy(function () {}, { get: (_, k) => k === 'then' ? (ok) => Promise.resolve(r).then(ok) : () => falso });
   return falso;
 };
@@ -877,13 +889,14 @@ const respostaBloqueada = () => {
   const fromOriginal = db.from.bind(db), rpcOriginal = db.rpc.bind(db), storageOriginal = db.storage.from.bind(db.storage);
   db.from = (tabela) => {
     const q = fromOriginal(tabela);
-    if (estado.simulando) ['insert', 'update', 'upsert', 'delete'].forEach(m => { q[m] = () => respostaBloqueada(); });
+    if (bloqueado()) ['insert', 'update', 'upsert', 'delete'].forEach(m => { q[m] = () => respostaBloqueada(); });
     return q;
   };
-  db.rpc = (nome, args) => estado.simulando && !['meu_papel', 'minhas_permissoes', 'planilha_publica', 'ano_letivo_atual'].includes(nome) ? respostaBloqueada() : rpcOriginal(nome, args);
+  db.rpc = (nome, args) => (estado.simulando && !['meu_papel', 'minhas_permissoes', 'planilha_publica', 'ano_letivo_atual', 'anos_com_dados'].includes(nome))
+    || (estado.consulta && RPC_QUE_GRAVA.test(nome)) ? respostaBloqueada() : rpcOriginal(nome, args);
   db.storage.from = (balde) => {
     const b = storageOriginal(balde);
-    if (estado.simulando) { b.upload = async () => ({ data: null, error: { message: MSG_SIMULACAO } }); b.remove = async () => ({ data: null, error: { message: MSG_SIMULACAO } }); }
+    if (bloqueado()) { b.upload = async () => ({ data: null, error: { message: msgBloqueio() } }); b.remove = async () => ({ data: null, error: { message: msgBloqueio() } }); }
     return b;
   };
 }
@@ -1155,7 +1168,8 @@ async function iniciar() {
   document.querySelectorAll('nav button[data-pagina]').forEach(b => b.classList.toggle('escondido', !podePagina(b.dataset.pagina)));
   mostrar('#tela-sistema');
   $('#conteudo').innerHTML = '<div class="carregando">Carregando turmas…</div>';
-  try { const { data: anoBanco } = await db.rpc('ano_letivo_atual'); if (Number(anoBanco) > 2000) ANO_LETIVO = Number(anoBanco); } catch (e) { /* banco sem o 42: segue em 2026 */ }
+  try { const { data: anoBanco } = await db.rpc('ano_letivo_atual'); if (Number(anoBanco) > 2000) ANO_LETIVO = ANO_ATUAL = Number(anoBanco); } catch (e) { /* banco sem o 42: segue em 2026 */ }
+  try { await prepararAnoEConsulta(); } catch (e) { estado.cal = estado.cal || { letivo: [], datas: [] }; estado.consulta = false; ANO_LETIVO = ANO_ATUAL; }
 
   const [t, m, a] = await Promise.all([
     db.from('turmas').select('*').order('id'),
@@ -1165,7 +1179,8 @@ async function iniciar() {
   const erro = t.error || m.error || a.error;
   if (erro) { $('#conteudo').innerHTML = `<div class="aviso erro">Erro ao carregar: ${esc(erro.message)}</div>`; return; }
   estado.turmas = t.data;
-  estado.matriculas = m.data;
+  // consultando um ano antigo: quem concluiu naquele ano aparece na turma normalmente (só leitura)
+  estado.matriculas = estado.consulta ? (m.data || []).map(x => x.situacao === 'concluiu' ? { ...x, situacao: 'ativo' } : x) : m.data;
   estado.alunos = new Map(a.data.map(x => [x.id, x]));
   await carregarContOc();
   await carregarAlertaRegistros();
@@ -1301,7 +1316,7 @@ function primeiraPagina() {
 // depois de mudar turma / desistente: recarrega as matrículas e redesenha a página aberta
 async function recarregarMatriculas() {
   const { data } = await db.from('matriculas').select('aluno_id, turma_id, ordem, situacao, data_saida, motivo_saida').eq('ano_letivo', ANO_LETIVO);
-  if (data) estado.matriculas = data;
+  if (data) estado.matriculas = estado.consulta ? data.map(x => x.situacao === 'concluiu' ? { ...x, situacao: 'ativo' } : x) : data;
   if (estado.pagina) irPara(estado.pagina[0], estado.pagina[1], 'nada');
 }
 
@@ -1394,7 +1409,11 @@ function htmlFoto(aluno, preguicoso = true) {
 // =====================================================================
 // PÁGINAS
 // =====================================================================
-function paginaTurmas() {
+async function paginaTurmas() {
+  if (estado.semTurma == null && !estado.consulta) {
+    try { const { data } = await db.rpc('alunos_sem_turma'); estado.semTurma = (data || []).map(Number); } catch (e) { estado.semTurma = []; }
+  }
+  const semTurma = estado.consulta ? [] : (estado.semTurma || []).map(id => estado.alunos.get(id)).filter(Boolean);
   const cont = (id) => estado.matriculas.filter(m => m.turma_id === id && m.situacao === 'ativo').length;
   const ativos = estado.matriculas.filter(m => m.situacao === 'ativo').length;
   const desistentes = estado.matriculas.filter(m => m.situacao === 'desistente')
@@ -1411,6 +1430,9 @@ function paginaTurmas() {
           <div class="qtd">${cont(t.id)}<span>${cont(t.id) ? 'alunos' : 'sem alunos ainda'}</span></div>
         </button>`).join('')}
     </div>
+    ${semTurma.length ? `<h2 style="margin-top:32px">Aguardando turma (${semTurma.length})</h2>
+      <p class="subtitulo">Cadastrados sem turma. Clique no aluno para abrir a ficha e escolher a turma.</p>
+      <div class="lista-desistentes">${semTurma.map(a => `<button class="botao leve" data-aluno="${a.id}"><strong>${esc(a.nome)}</strong></button>`).join('')}</div>` : ''}
     ${desistentes.length ? `<h2 style="margin-top:32px">Desistentes (${desistentes.length})</h2>
       <p class="subtitulo">Saíram das turmas, mas o cadastro e as notas continuam guardados. Clique para ver a ficha, reativar ou apagar.</p>
       <div class="lista-desistentes">${desistentes.map(({ m, a }) => `
@@ -1729,11 +1751,23 @@ async function abrirFicha(id, aba) {
     desistente: `Marcado como desistente (estava na ${esc(nomeTurma(x.de_turma))})`,
     reativado: `Reativado na ${esc(nomeTurma(x.para_turma))}`,
     matriculado: `Matriculado na ${esc(nomeTurma(x.para_turma))}`,
+    passou_ano: `Passou de ano: ${esc(nomeTurma(x.de_turma))} → ${esc(nomeTurma(x.para_turma))}`,
+    concluiu: `Concluiu o ensino médio (${esc(nomeTurma(x.de_turma))})`,
   })[x.tipo] + (x.motivo ? ` — ${esc(x.motivo)}` : '');
   const opcoesTurma = (marcada) => estado.turmas.map(t => `<option value="${t.id}" ${t.id === marcada ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
   // data de hoje no fuso do computador (toISOString daria a data em UTC, que vira o dia às 21h)
   const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const matriculaHtml = !matricula ? '' : `
+  const matriculaHtml = !matricula ? (permite('turmas', 'editar') && !estado.consulta ? `
+    <div class="secao"><h3>Matrícula ${ANO_LETIVO}</h3>
+      <div class="pendencia"><strong>Sem turma em ${ANO_LETIVO}.</strong> Escolha a turma para matricular.</div>
+      <div class="linha-acao"><select id="matricular-turma"><option value="">Escolha a turma…</option>${opcoesTurma(null)}</select>
+        <button class="botao" id="matricular">Matricular nesta turma</button></div>
+      ${estado.papel === 'admin' ? `<div class="linha-acao" style="margin-top:14px">
+        <button class="botao leve" id="apagar">Apagar aluno definitivamente…</button></div>
+        <div id="confirmar-apagar" class="escondido"><div class="aviso erro" style="margin-top:10px">Isso apaga <strong>${esc(a.nome)}</strong> e todo o cadastro. <strong>Não dá para desfazer.</strong></div>
+          <div class="linha-acao"><button class="botao perigo" id="apagar-sim">Sim, apagar para sempre</button>
+          <button class="botao leve" id="apagar-nao">Cancelar</button></div></div>` : ''}
+    </div>` : '') : `
     <div class="secao"><h3>Matrícula ${ANO_LETIVO}</h3>
       ${desistente ? `
         <div class="pendencia"><strong>Desistente</strong>${matricula.data_saida ? ` desde ${esc(data(matricula.data_saida))}` : ''}${matricula.motivo_saida ? ` — ${esc(matricula.motivo_saida)}` : ''}.
@@ -1830,6 +1864,10 @@ async function abrirFicha(id, aba) {
   if ($('#confirmar-desistente')) $('#confirmar-desistente').onclick = async (e) => {
     if (await acao(e.target, () => db.rpc('marcar_desistente', { p_aluno: id, p_ano: ANO_LETIVO, p_motivo: $('#motivo-saida').value.trim() || null, p_data: $('#data-saida').value || hoje }))) depois();
   };
+  if ($('#matricular')) $('#matricular').onclick = async (e) => {
+    if (!$('#matricular-turma').value) return alert('Escolha a turma.');
+    if (await acao(e.target, () => db.rpc('matricular_aluno', { p_aluno: id, p_turma: Number($('#matricular-turma').value), p_ano: ANO_LETIVO }))) { estado.semTurma = null; depois(); }
+  };
   if ($('#reativar')) $('#reativar').onclick = async (e) => {
     if (await acao(e.target, () => db.rpc('reativar_aluno', { p_aluno: id, p_turma: Number($('#reativar-turma').value), p_ano: ANO_LETIVO }))) depois();
   };
@@ -1837,7 +1875,7 @@ async function abrirFicha(id, aba) {
   if ($('#apagar-nao')) $('#apagar-nao').onclick = () => { $('#confirmar-apagar').classList.add('escondido'); $('#apagar').classList.remove('escondido'); };
   if ($('#apagar-sim')) $('#apagar-sim').onclick = async (e) => {
     if (await acao(e.target, () => db.rpc('apagar_aluno', { p_aluno: id }))) {
-      estado.alunos.delete(id); fecharFicha(); recarregarMatriculas();
+      estado.alunos.delete(id); estado.semTurma = null; fecharFicha(); recarregarMatriculas();
     }
   };
 }
@@ -1937,7 +1975,7 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
       </div></div>
     <div class="secao"><h3>Aluno</h3><div class="form-edicao">
       ${ent('nome', 'Nome completo', a.nome, 'text', 'largo')}
-      ${ativo ? `<div><label for="ed-turma">Turma (${ANO_LETIVO})</label><select id="ed-turma">${novo && !turmaAtual ? '<option value="">Escolha a turma…</option>' : ''}${estado.turmas.map(t =>
+      ${ativo ? `<div><label for="ed-turma">Turma (${ANO_LETIVO})</label><select id="ed-turma">${novo ? `<option value="" ${turmaAtual ? '' : 'selected'}>Sem turma por enquanto (escolher depois)</option>` : ''}${estado.turmas.map(t =>
         `<option value="${t.id}" ${t.id === turmaAtual ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></div>
         ${novo ? '' : `<div id="motivo-turma-caixa" class="escondido"><label for="ed-motivo-turma">Motivo da mudança de turma</label><input type="text" id="ed-motivo-turma" placeholder="Opcional"></div>`}` : ''}
       ${ent('nascimento', 'Data de nascimento', a.data_nascimento, 'date')}
@@ -1982,7 +2020,6 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
     const v = (k) => $('#ed-' + k).value;
     const erro = (m) => { $('#msg-edicao').textContent = m; $('#msg-edicao').classList.remove('escondido'); botao.disabled = false; botao.textContent = rotulo; };
     if (!v('nome').trim()) return erro('O nome do aluno não pode ficar vazio.');
-    if (novo && !v('turma')) return erro('Escolha a turma do aluno.');
     const email = v('email').trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erro('O e-mail parece incompleto. Confira e tente de novo.');
     botao.disabled = true; botao.textContent = 'Salvando…';
@@ -1995,9 +2032,9 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
     });
     let alunoId = id;
     if (novo) {
-      const { data: idNovo, error } = await db.rpc('cadastrar_aluno', { p_dados: dados, p_resps: resps, p_turma: Number(v('turma')), p_ano: ANO_LETIVO, p_fonte: 'Cadastro manual' });
+      const { data: idNovo, error } = await db.rpc('cadastrar_aluno', { p_dados: dados, p_resps: resps, p_turma: v('turma') ? Number(v('turma')) : null, p_ano: ANO_LETIVO, p_fonte: 'Cadastro manual' });
       if (error) return erro('Não foi possível cadastrar: ' + error.message);
-      alunoId = idNovo;
+      alunoId = idNovo; estado.semTurma = null;
     } else {
       const { error } = await db.rpc('editar_aluno', { p_aluno: id, p_dados: dados, p_resps: resps });
       if (error) return erro('Não foi possível salvar: ' + error.message);
@@ -3504,6 +3541,8 @@ async function paginaEquipe(aba) {
       <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button>
       <button data-aba-painel="seguranca" class="${aba === 'seguranca' ? 'ativa' : ''}">Segurança</button>
       <button data-aba-painel="lgpd" class="${aba === 'lgpd' ? 'ativa' : ''}">Privacidade (LGPD)</button>
+      <button data-aba-painel="calendario" class="${aba === 'calendario' ? 'ativa' : ''}">Calendário escolar</button>
+      <button data-aba-painel="turmas" class="${aba === 'turmas' ? 'ativa' : ''}">Turmas</button>
       <button data-aba-painel="virada" class="${aba === 'virada' ? 'ativa' : ''}">Virada do ano</button></div>
     <div id="painel-corpo"><div class="carregando">Carregando…</div></div>`;
   document.querySelectorAll('[data-aba-painel]').forEach(b => b.onclick = () => paginaEquipe(b.dataset.abaPainel));
@@ -3513,6 +3552,8 @@ async function paginaEquipe(aba) {
   if (aba === 'seguranca') return painelSeguranca();
   if (aba === 'lgpd') return painelLgpd();
   if (aba === 'virada') return painelVirada();
+  if (aba === 'calendario') return painelCalendario();
+  if (aba === 'turmas') return painelTurmas();
   return painelUsuarios();
 }
 async function painelLembretes() {
@@ -3711,9 +3752,186 @@ async function painelSeguranca() {
   };
 }
 
+// ---------- Ano em consulta e calendário escolar ----------
+// O ano escolhido no seletor fica guardado só nesta aba do navegador; trocar recarrega o sistema naquele ano.
+async function prepararAnoEConsulta() {
+  const pedido = Number(sessionStorage.getItem('anoConsulta')) || null;
+  const [{ data: anos }, cl, cd] = await Promise.all([
+    db.rpc('anos_com_dados').then(r => r, () => ({ data: null })),
+    db.from('calendario_letivo').select('*').then(r => r, () => ({ data: null })),
+    db.from('calendario_datas').select('*').then(r => r, () => ({ data: null })),
+  ]);
+  estado.cal = { letivo: cl.data || [], datas: cd.data || [] };
+  const lista = [...new Set([...(anos || []).map(Number), ANO_ATUAL])].filter(a => a <= ANO_ATUAL).sort();
+  if (pedido && pedido !== ANO_ATUAL && lista.includes(pedido)) { ANO_LETIVO = pedido; estado.consulta = true; }
+  else { sessionStorage.removeItem('anoConsulta'); ANO_LETIVO = ANO_ATUAL; estado.consulta = false; }
+  const sel = $('#ano-sistema');
+  sel.innerHTML = lista.map(a => `<option value="${a}" ${a === ANO_LETIVO ? 'selected' : ''}>${a}${a === ANO_ATUAL ? '' : ' (consulta)'}</option>`).join('');
+  sel.classList.toggle('escondido', lista.length < 2);
+  sel.onchange = () => { const a = Number(sel.value); if (a === ANO_ATUAL) sessionStorage.removeItem('anoConsulta'); else sessionStorage.setItem('anoConsulta', a); location.reload(); };
+  $('#faixa-consulta').classList.toggle('escondido', !estado.consulta);
+  $('#faixa-consulta-texto').textContent = `Você está consultando ${ANO_LETIVO}: só leitura, nada pode ser alterado.`;
+  $('#sair-consulta').onclick = () => { sessionStorage.removeItem('anoConsulta'); location.reload(); };
+}
+// É dia de aula pelo calendário? (sem calendário cadastrado para o ano: segunda a sábado, como antes)
+function diaLetivo(dia) {
+  const ano = Number(dia.slice(0, 4)), dow = new Date(dia + 'T12:00').getDay();
+  const c = (estado.cal?.letivo || []).find(x => x.ano === ano);
+  if (!c) return dow !== 0;
+  if (dia < c.inicio || dia > c.fim) return false;
+  const ds = estado.cal.datas.filter(d => d.ano === ano && dia >= d.de && dia <= d.ate);
+  if (ds.some(d => d.tipo !== 'sabado_letivo')) return false;
+  if (dow === 6) return ds.some(d => d.tipo === 'sabado_letivo');
+  return dow !== 0;
+}
+function motivoSemAulaCal(dia) {
+  const ano = Number(dia.slice(0, 4)), dow = new Date(dia + 'T12:00').getDay();
+  const c = (estado.cal?.letivo || []).find(x => x.ano === ano);
+  if (c && (dia < c.inicio || dia > c.fim)) return dia < c.inicio ? `antes do início das aulas (${data(c.inicio)})` : `depois do fim do ano letivo (${data(c.fim)})`;
+  const d = (estado.cal?.datas || []).find(d => d.ano === ano && d.tipo !== 'sabado_letivo' && dia >= d.de && dia <= d.ate);
+  if (d) return `${d.tipo === 'feriado' ? 'feriado' : 'recesso'}${d.descricao ? ': ' + d.descricao : ''}`;
+  return dow === 0 ? 'domingo' : dow === 6 ? 'sábado sem aula' : '';
+}
+// dia que a frequência abre: hoje, ou o último dia do ano consultado
+function diaPadraoFreq() {
+  const hoje = hojeLocal();
+  if (Number(hoje.slice(0, 4)) <= ANO_LETIVO) return hoje;
+  const c = (estado.cal?.letivo || []).find(x => x.ano === ANO_LETIVO);
+  return c ? c.fim : `${ANO_LETIVO}-12-15`;
+}
+// feriados nacionais (data fixa + Carnaval, Sexta-feira Santa e Corpus Christi, pela Páscoa)
+function feriadosNacionais(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+    m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  const pascoa = new Date(Date.UTC(ano, mes - 1, dia));
+  const mais = (n) => new Date(pascoa.getTime() + n * 86400000).toISOString().slice(0, 10);
+  const fixo = (md, nome) => ({ tipo: 'feriado', de: `${ano}-${md}`, ate: `${ano}-${md}`, descricao: nome });
+  return [fixo('01-01', 'Confraternização Universal'), { tipo: 'recesso', de: mais(-48), ate: mais(-46), descricao: 'Carnaval' },
+    { tipo: 'feriado', de: mais(-2), ate: mais(-2), descricao: 'Sexta-feira Santa' }, fixo('04-21', 'Tiradentes'), fixo('05-01', 'Dia do Trabalho'),
+    { tipo: 'feriado', de: mais(60), ate: mais(60), descricao: 'Corpus Christi' }, fixo('09-07', 'Independência'), fixo('10-12', 'Nossa Senhora Aparecida'),
+    fixo('11-02', 'Finados'), fixo('11-15', 'Proclamação da República'), fixo('11-20', 'Consciência Negra'), fixo('12-25', 'Natal')]
+    .sort((x, y) => x.de.localeCompare(y.de));
+}
+async function painelCalendario() {
+  if (estado.consulta) { $('#painel-corpo').innerHTML = `<div class="aviso">Volte para ${ANO_ATUAL} para editar o calendário.</div>`; return; }
+  const anos = [ANO_ATUAL, ANO_ATUAL + 1];
+  const ano = estado.calAno && anos.includes(estado.calAno) ? estado.calAno : ANO_ATUAL;
+  estado.calAno = ano;
+  const [l, d, pe] = await Promise.all([
+    db.from('calendario_letivo').select('*').eq('ano', ano).maybeSingle(),
+    db.from('calendario_datas').select('*').eq('ano', ano).order('de'),
+    db.from('calendario_periodos').select('*').eq('ano', ano).order('inicio'),
+  ]);
+  if (l.error || d.error) { $('#painel-corpo').innerHTML = `<div class="aviso erro">${esc((l.error || d.error).message)}</div>`; return; }
+  const cal = l.data || {};
+  const linhaData = (x = {}) => `<div class="cal-linha" data-cal-data>
+      <div><label>Tipo</label><select data-c="tipo">${[['feriado', 'Feriado'], ['recesso', 'Recesso / férias'], ['sabado_letivo', 'Sábado letivo']].map(([v, t]) => `<option value="${v}" ${x.tipo === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label>De</label><input type="date" data-c="de" value="${esc(x.de || '')}"></div>
+      <div><label>Até (se for mais de um dia) · descrição</label><div style="display:flex;gap:6px"><input type="date" data-c="ate" value="${esc(x.ate && x.ate !== x.de ? x.ate : '')}" style="max-width:170px"><input type="text" data-c="descricao" value="${esc(x.descricao || '')}" placeholder="Ex.: Recesso de julho"></div></div>
+      <button class="botao leve pequeno" data-remover title="Tirar">✕</button></div>`;
+  const linhaPer = (x = {}) => `<div class="cal-linha" data-cal-per>
+      <div><label>Nome</label><input type="text" data-c="nome" value="${esc(x.nome || '')}" placeholder="Ex.: 1º bimestre"></div>
+      <div><label>Início</label><input type="date" data-c="inicio" value="${esc(x.inicio || '')}"></div>
+      <div><label>Fim</label><input type="date" data-c="fim" value="${esc(x.fim || '')}"></div>
+      <button class="botao leve pequeno" data-remover title="Tirar">✕</button></div>`;
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao seg-bloco">
+      <div class="linha-acao" style="margin-top:0"><h2 style="margin:0">Calendário escolar de</h2>
+        <select id="cal-ano" style="width:auto">${anos.map(a => `<option value="${a}" ${a === ano ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+      <p class="subtitulo">O sistema só pede chamada em dia letivo: segunda a sexta entre o início e o fim do ano, fora de feriados e recessos, e nos sábados marcados como letivos.
+        ${l.data ? '' : `<strong>${ano} ainda não tem calendário</strong> — enquanto isso, o sistema considera de segunda a sábado.`}</p>
+      <div class="form-edicao">
+        <div><label for="cal-inicio">Início das aulas</label><input type="date" id="cal-inicio" value="${esc(cal.inicio || '')}"></div>
+        <div><label for="cal-fim">Fim do ano letivo</label><input type="date" id="cal-fim" value="${esc(cal.fim || '')}"></div>
+      </div>
+      <h3>Bimestres / períodos</h3><div id="cal-pers">${(pe.data || []).map(linhaPer).join('')}</div>
+      <button class="botao leve pequeno" id="cal-add-per">+ Período</button>
+      <h3>Feriados, recessos e sábados letivos</h3><div id="cal-datas">${(d.data || []).map(linhaData).join('')}</div>
+      <div class="linha-acao" style="margin-top:6px"><button class="botao leve pequeno" id="cal-add-data">+ Data</button>
+        <button class="botao leve pequeno" id="cal-nacionais">Incluir feriados nacionais de ${ano}</button></div>
+      <div class="linha-acao"><button class="botao" id="cal-salvar">Salvar calendário de ${ano}</button></div>
+      <div id="cal-msg" class="subtitulo"></div>
+    </div>`;
+  const ligarRemover = () => document.querySelectorAll('#painel-corpo [data-remover]').forEach(b => b.onclick = () => b.closest('.cal-linha').remove());
+  ligarRemover();
+  $('#cal-ano').onchange = (e) => { estado.calAno = Number(e.target.value); painelCalendario(); };
+  $('#cal-add-per').onclick = () => { $('#cal-pers').insertAdjacentHTML('beforeend', linhaPer()); ligarRemover(); };
+  $('#cal-add-data').onclick = () => { $('#cal-datas').insertAdjacentHTML('beforeend', linhaData({ tipo: 'feriado' })); ligarRemover(); };
+  $('#cal-nacionais').onclick = () => {
+    const ja = new Set([...document.querySelectorAll('[data-cal-data] [data-c="de"]')].map(i => i.value));
+    const novos = feriadosNacionais(ano).filter(f => !ja.has(f.de));
+    $('#cal-datas').insertAdjacentHTML('beforeend', novos.map(linhaData).join('')); ligarRemover();
+    $('#cal-msg').textContent = `${novos.length} feriado(s) incluído(s). Confira e clique em Salvar. Feriados estaduais e municipais você inclui com "+ Data".`;
+  };
+  $('#cal-salvar').onclick = async (e) => {
+    const val = (el, c) => el.querySelector(`[data-c="${c}"]`).value.trim();
+    const datas = [...document.querySelectorAll('[data-cal-data]')].map(el => ({ tipo: val(el, 'tipo'), de: val(el, 'de'), ate: val(el, 'ate') || val(el, 'de'), descricao: val(el, 'descricao') })).filter(x => x.de);
+    const pers = [...document.querySelectorAll('[data-cal-per]')].map(el => ({ nome: val(el, 'nome'), inicio: val(el, 'inicio'), fim: val(el, 'fim') })).filter(x => x.nome || x.inicio);
+    if (pers.some(x => !x.nome || !x.inicio || !x.fim)) return ($('#cal-msg').textContent = 'Cada período precisa de nome, início e fim.');
+    if (datas.some(x => x.ate < x.de)) return ($('#cal-msg').textContent = 'Tem uma data com o "até" antes do "de".');
+    e.target.disabled = true;
+    const { error } = await db.rpc('admin_salvar_calendario', { p_ano: ano, p_inicio: $('#cal-inicio').value || null, p_fim: $('#cal-fim').value || null, p_datas: datas, p_periodos: pers });
+    e.target.disabled = false;
+    if (error) return ($('#cal-msg').textContent = error.message);
+    await prepararAnoEConsulta();
+    $('#cal-msg').innerHTML = `<strong>Calendário de ${ano} salvo.</strong>`;
+  };
+}
+async function painelTurmas() {
+  const { data: ms } = await db.from('matriculas').select('turma_id').eq('ano_letivo', ANO_LETIVO).eq('situacao', 'ativo');
+  const qtd = (id) => (ms || []).filter(m => m.turma_id === id).length;
+  const ro = estado.consulta;
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Turmas</h2>
+      <p class="subtitulo">As turmas valem para todos os anos; o que muda de um ano para o outro são os alunos matriculados nelas.
+        Uma turma que já foi usada não pode ser apagada (o histórico precisa dela), mas pode ser renomeada.</p>
+      <div class="rolavel"><table class="hist-tabela"><thead><tr><th>Turma</th><th>Série</th><th>Letra</th><th>Alunos em ${ANO_LETIVO}</th><th></th></tr></thead><tbody>
+        ${estado.turmas.map(t => `<tr><td><input type="text" data-tn="${t.id}" value="${esc(t.nome)}" ${ro ? 'disabled' : ''}></td>
+          <td><select data-ts="${t.id}" ${ro ? 'disabled' : ''}><option value="">—</option>${[1, 2, 3].map(n => `<option value="${n}" ${t.serie === n ? 'selected' : ''}>${n}ª</option>`).join('')}</select></td>
+          <td><input type="text" data-tl="${t.id}" value="${esc(t.letra || '')}" maxlength="3" style="max-width:60px" ${ro ? 'disabled' : ''}></td>
+          <td>${qtd(t.id)}</td>
+          <td style="white-space:nowrap">${ro ? '' : `<button class="botao leve pequeno" data-tsalvar="${t.id}">Salvar</button> <button class="botao perigo pequeno" data-tapagar="${t.id}">Apagar</button>`}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${ro ? '' : `<h3>Nova turma</h3><div class="form-edicao">
+        <div><label for="tn-nome">Nome</label><input type="text" id="tn-nome" placeholder="Ex.: 1ª Série C"></div>
+        <div><label for="tn-serie">Série</label><select id="tn-serie"><option value="">Outra (ex.: Cursinho)</option>${[1, 2, 3].map(n => `<option value="${n}">${n}ª série</option>`).join('')}</select></div>
+        <div><label for="tn-letra">Letra</label><input type="text" id="tn-letra" maxlength="3" placeholder="Ex.: C"></div></div>
+        <div class="linha-acao"><button class="botao" id="tn-criar">Criar turma</button></div>`}
+      <div id="tn-msg" class="subtitulo"></div>
+    </div>`;
+  if (ro) return;
+  const recarregarTurmas = async (msg) => {
+    const { data } = await db.from('turmas').select('*').order('id');
+    if (data) estado.turmas = data;
+    await painelTurmas(); $('#tn-msg').innerHTML = msg;
+  };
+  const salvar = async (id, nome, serie, letra) => {
+    const { error } = await db.rpc('admin_salvar_turma', { p_id: id, p_nome: nome, p_serie: serie ? Number(serie) : null, p_letra: letra || null });
+    if (error) { $('#tn-msg').textContent = error.message; return false; }
+    return true;
+  };
+  document.querySelectorAll('[data-tsalvar]').forEach(b => b.onclick = async () => {
+    const id = Number(b.dataset.tsalvar);
+    if (await salvar(id, $(`[data-tn="${id}"]`).value, $(`[data-ts="${id}"]`).value, $(`[data-tl="${id}"]`).value)) recarregarTurmas('<strong>Turma salva.</strong>');
+  });
+  document.querySelectorAll('[data-tapagar]').forEach(b => b.onclick = async () => {
+    const t = estado.turmas.find(x => x.id === Number(b.dataset.tapagar));
+    if (!confirm(`Apagar a turma ${t.nome}?`)) return;
+    const { error } = await db.rpc('admin_apagar_turma', { p_id: t.id });
+    if (error) return ($('#tn-msg').textContent = error.message);
+    recarregarTurmas('<strong>Turma apagada.</strong>');
+  });
+  $('#tn-criar').onclick = async () => {
+    if (await salvar(null, $('#tn-nome').value, $('#tn-serie').value, $('#tn-letra').value)) recarregarTurmas('<strong>Turma criada.</strong> Ela já aparece para matricular alunos e no horário.');
+  };
+}
+
 // ---------- Virada do ano letivo ----------
 // 1ª → 2ª e 2ª → 3ª (A continua A, B continua B); 3ª série conclui; desistentes não passam.
 async function painelVirada() {
+  if (estado.consulta) { $('#painel-corpo').innerHTML = `<div class="aviso">Você está consultando ${ANO_LETIVO}. Volte para ${ANO_ATUAL} para fazer a virada.</div>`; return; }
   const de = ANO_LETIVO, para = de + 1;
   const [{ data: jaProx, error }, { data: anterior }, { count: hor }] = await Promise.all([
     db.from('matriculas').select('aluno_id, turma_id').eq('ano_letivo', para),
@@ -3748,6 +3966,7 @@ async function painelVirada() {
         (a turma A continua A, a B continua B), a 3ª série fica registrada como <strong>concluiu</strong> e o sistema passa a mostrar ${para}.
         Nada de ${de} é apagado: notas, frequência, ocorrências e a turma de ${de} continuam no histórico de cada aluno.
         Depois da virada, os alunos novos cadastrados entram direto em ${para}.</p>
+      ${(estado.cal?.letivo || []).some(c => c.ano === para) ? '' : `<div class="aviso">O calendário escolar de ${para} ainda não foi cadastrado. Dá para fazer a virada assim mesmo, mas cadastre-o na aba <strong>Calendário escolar</strong> para o sistema saber quando pedir chamada.</div>`}
       <p class="subtitulo">Confira as turmas (clique para abrir) e mude o destino de algum aluno se precisar.</p>
       ${blocos || '<div class="aviso">Nenhuma turma com alunos.</div>'}
       <label class="marcar" style="margin-top:12px"><input type="checkbox" id="virada-horario" ${hor ? 'checked' : 'disabled'}>
@@ -6265,7 +6484,7 @@ async function editarChamada(turmaId, dia) {
 async function paginaFrequencia(extra) {
   if (extra === 'eventos') return paginaEventos();
   if (!permite('frequencia')) return irPara('turmas');
-  const F = estado.freq || (estado.freq = { dia: hojeLocal(), turma: '', mes: hojeLocal().slice(0, 7) });
+  const F = estado.freq || (estado.freq = { dia: diaPadraoFreq(), turma: '', mes: diaPadraoFreq().slice(0, 7) });
   $('#conteudo').innerHTML = '<div class="carregando">Carregando frequência…</div>';
   const [ch, det, res] = await Promise.all([
     db.from('chamadas').select('id, turma_id, data, origem, sem_aula, motivo_sem_aula').eq('data', F.dia),
@@ -6293,7 +6512,7 @@ async function paginaFrequencia(extra) {
     <p class="subtitulo">Imprima a folha do dia, a turma assina e quem faltou ganha um X; depois fotografe a folha com o celular.</p>
 
     <div class="fr-bloco"><div class="barra" style="margin:0 0 10px"><h2>Chamadas do dia</h2>
-      <input type="date" id="fr-dia" value="${F.dia}" style="max-width:190px"><span class="subtitulo" style="margin:0">${esc(diaSemana(F.dia))} · ${feitas} de ${turmas.length - nSem} feitas${nSem ? ` · ${nSem} sem aula` : ''}</span>
+      <input type="date" id="fr-dia" value="${F.dia}" style="max-width:190px"><span class="subtitulo" style="margin:0">${esc(diaSemana(F.dia))} · ${feitas} de ${turmas.length - nSem} feitas${nSem ? ` · ${nSem} sem aula` : ''}${diaLetivo(F.dia) ? '' : ` · <strong>pelo calendário não é dia letivo (${esc(motivoSemAulaCal(F.dia))})</strong>`}</span>
       ${permite('frequencia', 'editar') ? `<div class="espaco"></div><button class="botao leve" id="fr-sem-aula">${nSem === turmas.length && turmas.length ? 'Voltar: teve aula' : 'Ninguém teve aula neste dia'}</button>` : ''}</div>
       <div class="fr-cards">${turmas.map(t => {
         const c = (ch.data || []).find(x => x.turma_id === t.id);
@@ -7741,7 +7960,7 @@ async function paginaInicio() {
     .sort((a, b) => pctPresenca(a) - pctPresenca(b) || b.faltas_seguidas - a.faltas_seguidas);
   const turmasComAluno = estado.turmas.filter(t => alunosAtivosDaTurma(t.id).length);
   const feitas = new Set(ok(cham).map(c => c.turma_id));
-  const diaDeAula = (new Date(hoje + 'T12:00').getDay() || 7) <= 6;
+  const diaDeAula = !estado.consulta && diaLetivo(hoje);
   const semChamada = turmasComAluno.filter(t => !feitas.has(t.id));
   const cadastro = ok(cad);
   const profs = new Map();
