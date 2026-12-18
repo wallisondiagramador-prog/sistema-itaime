@@ -447,6 +447,7 @@
   .perm-tabela td, .perm-tabela th { padding: 8px 10px; vertical-align: middle; }
   .perm-tabela tr.perm-mudou td { background: #fff7e6; }
   .hist-tabela td { vertical-align: top; font-size: 13.5px; }
+  details.cartao > summary { cursor: pointer; }
   .seg-bloco { margin-bottom: 30px; } .seg-bloco h2 { font-size: 18px; } .seg-bloco .linha-acao { margin-top: 12px; }
   .hist-mudou div { margin: 1px 0; } .hist-mudou b { font-weight: 600; color: var(--suave); }
   .acao-hist { font-weight: 700; } .acao-hist.criou { color: var(--verde); } .acao-hist.alterou { color: #9a6a00; } .acao-hist.apagou { color: var(--erro); }
@@ -820,7 +821,7 @@ const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_tMp35-YZV9F0KmQnd_DVQg_P2tHLJGU';
 // Fica desligada enquanto esta chave estiver vazia. Para ligar: criar o site no Turnstile, colar aqui a
 // "Site Key" (pública) e colar a "Secret Key" no Supabase (Authentication → Attack Protection → CAPTCHA).
 const TURNSTILE_CHAVE = '';
-const ANO_LETIVO = 2026;
+let ANO_LETIVO = 2026; // o ano verdadeiro vem do banco ao entrar (config_sistema → ano_letivo)
 // frequência conta por ano do calendário: em 1º de janeiro começa do zero (o ano anterior fica guardado)
 const anoFreq = () => Number(hojeLocal().slice(0, 4));
 
@@ -879,7 +880,7 @@ const respostaBloqueada = () => {
     if (estado.simulando) ['insert', 'update', 'upsert', 'delete'].forEach(m => { q[m] = () => respostaBloqueada(); });
     return q;
   };
-  db.rpc = (nome, args) => estado.simulando && !['meu_papel', 'minhas_permissoes', 'planilha_publica'].includes(nome) ? respostaBloqueada() : rpcOriginal(nome, args);
+  db.rpc = (nome, args) => estado.simulando && !['meu_papel', 'minhas_permissoes', 'planilha_publica', 'ano_letivo_atual'].includes(nome) ? respostaBloqueada() : rpcOriginal(nome, args);
   db.storage.from = (balde) => {
     const b = storageOriginal(balde);
     if (estado.simulando) { b.upload = async () => ({ data: null, error: { message: MSG_SIMULACAO } }); b.remove = async () => ({ data: null, error: { message: MSG_SIMULACAO } }); }
@@ -1154,6 +1155,7 @@ async function iniciar() {
   document.querySelectorAll('nav button[data-pagina]').forEach(b => b.classList.toggle('escondido', !podePagina(b.dataset.pagina)));
   mostrar('#tela-sistema');
   $('#conteudo').innerHTML = '<div class="carregando">Carregando turmas…</div>';
+  try { const { data: anoBanco } = await db.rpc('ano_letivo_atual'); if (Number(anoBanco) > 2000) ANO_LETIVO = Number(anoBanco); } catch (e) { /* banco sem o 42: segue em 2026 */ }
 
   const [t, m, a] = await Promise.all([
     db.from('turmas').select('*').order('id'),
@@ -3485,7 +3487,8 @@ async function paginaEquipe(aba) {
       <button data-aba-painel="lembretes" class="${aba === 'lembretes' ? 'ativa' : ''}">Lembretes</button>
       <button data-aba-painel="copia" class="${aba === 'copia' ? 'ativa' : ''}">Cópia de segurança</button>
       <button data-aba-painel="seguranca" class="${aba === 'seguranca' ? 'ativa' : ''}">Segurança</button>
-      <button data-aba-painel="lgpd" class="${aba === 'lgpd' ? 'ativa' : ''}">Privacidade (LGPD)</button></div>
+      <button data-aba-painel="lgpd" class="${aba === 'lgpd' ? 'ativa' : ''}">Privacidade (LGPD)</button>
+      <button data-aba-painel="virada" class="${aba === 'virada' ? 'ativa' : ''}">Virada do ano</button></div>
     <div id="painel-corpo"><div class="carregando">Carregando…</div></div>`;
   document.querySelectorAll('[data-aba-painel]').forEach(b => b.onclick = () => paginaEquipe(b.dataset.abaPainel));
   if (aba === 'historico') return painelHistorico();
@@ -3493,6 +3496,7 @@ async function paginaEquipe(aba) {
   if (aba === 'lembretes') return painelLembretes();
   if (aba === 'seguranca') return painelSeguranca();
   if (aba === 'lgpd') return painelLgpd();
+  if (aba === 'virada') return painelVirada();
   return painelUsuarios();
 }
 async function painelLembretes() {
@@ -3688,6 +3692,85 @@ async function painelSeguranca() {
     const { error } = await db.from('revisoes_acesso').insert({});
     if (error) { $('#rev-msg').textContent = error.message; e.target.disabled = false; return; }
     painelSeguranca();
+  };
+}
+
+// ---------- Virada do ano letivo ----------
+// 1ª → 2ª e 2ª → 3ª (A continua A, B continua B); 3ª série conclui; desistentes não passam.
+async function painelVirada() {
+  const de = ANO_LETIVO, para = de + 1;
+  const [{ data: jaProx, error }, { data: anterior }, { count: hor }] = await Promise.all([
+    db.from('matriculas').select('aluno_id, turma_id').eq('ano_letivo', para),
+    db.from('matriculas').select('id').eq('ano_letivo', de - 1).limit(1),
+    db.from('horarios').select('id', { count: 'exact', head: true }).eq('ano_letivo', de),
+  ]);
+  if (error) { $('#painel-corpo').innerHTML = `<div class="aviso erro">${esc(error.message)}</div>`; return; }
+  const prox = new Map((jaProx || []).map(m => [m.aluno_id, m.turma_id]));
+  const letra = (t) => t.letra || t.nome.trim().slice(-1);
+  const seguinte = (t) => t.serie && t.serie < 3 ? estado.turmas.find(x => x.serie === t.serie + 1 && letra(x) === letra(t)) : null;
+  const turmas = estado.turmas.filter(t => estado.matriculas.some(m => m.turma_id === t.id));
+  const opcoes = (sel, serie3) => `${serie3 ? `<option value="concluiu" ${sel === 'concluiu' ? 'selected' : ''}>Concluiu o ensino médio</option>` : ''}
+    ${estado.turmas.map(t => `<option value="${t.id}" ${String(sel) === String(t.id) ? 'selected' : ''}>${esc(t.nome)} em ${para}</option>`).join('')}
+    <option value="nao" ${sel === 'nao' ? 'selected' : ''}>Não matricular em ${para}</option>`;
+  const blocos = turmas.map(t => {
+    const ms = estado.matriculas.filter(m => m.turma_id === t.id).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+    const ativos = ms.filter(m => m.situacao === 'ativo'), fora = ms.filter(m => m.situacao !== 'ativo');
+    const destino = t.serie === 3 ? 'concluiu' : (seguinte(t)?.id || 'nao');
+    const titulo = t.serie === 3 ? `${esc(t.nome)} → concluem o ensino médio` : `${esc(t.nome)} → ${esc(seguinte(t)?.nome || 'escolha a turma')}`;
+    return `<details class="cartao" style="margin-bottom:10px"><summary><strong>${titulo}</strong> · ${ativos.length} aluno(s)${fora.length ? ` · ${fora.length} desistente(s)/fora, não passam` : ''}</summary>
+      <div class="rolavel" style="margin-top:10px"><table class="hist-tabela"><tbody>
+      ${ativos.map(m => { const al = estado.alunos.get(m.aluno_id) || { nome: 'Aluno ' + m.aluno_id };
+        const sel = prox.has(m.aluno_id) ? prox.get(m.aluno_id) : destino;
+        return `<tr><td>${esc(al.nome)}</td><td><select data-virada="${m.aluno_id}">${opcoes(sel, t.serie === 3)}</select></td></tr>`; }).join('')}
+      ${fora.map(m => `<tr><td style="opacity:.6">${esc(estado.alunos.get(m.aluno_id)?.nome || '')}</td><td style="opacity:.6">${esc(m.situacao)} — não passa</td></tr>`).join('')}
+      </tbody></table></div></details>`;
+  }).join('');
+  $('#painel-corpo').innerHTML = `
+    <div class="cartao seg-bloco">
+      <h2 style="margin-top:0">Virada de ${de} para ${para}</h2>
+      <p class="subtitulo">O sistema está em <strong>${de}</strong>. Na virada: cada aluno ganha a matrícula de ${para} na turma escolhida abaixo
+        (a turma A continua A, a B continua B), a 3ª série fica registrada como <strong>concluiu</strong> e o sistema passa a mostrar ${para}.
+        Nada de ${de} é apagado: notas, frequência, ocorrências e a turma de ${de} continuam no histórico de cada aluno.
+        Depois da virada, os alunos novos cadastrados entram direto em ${para}.</p>
+      <p class="subtitulo">Confira as turmas (clique para abrir) e mude o destino de algum aluno se precisar.</p>
+      ${blocos || '<div class="aviso">Nenhuma turma com alunos.</div>'}
+      <label class="marcar" style="margin-top:12px"><input type="checkbox" id="virada-horario" ${hor ? 'checked' : 'disabled'}>
+        Copiar o horário de ${de} para ${para} (${hor || 0} aulas; dá para editar depois em Horários)</label>
+      <div id="virada-resumo" class="aviso" style="margin-top:12px"></div>
+      <div class="linha-acao"><button class="botao" id="virada-ok">Fazer a virada para ${para}</button></div>
+      <div id="virada-msg" class="subtitulo"></div>
+    </div>
+    ${anterior && anterior.length ? `<div class="cartao seg-bloco"><h2 style="margin-top:0">Voltar para ${de - 1}</h2>
+      <p class="subtitulo">Só se a virada foi feita por engano. O sistema volta a mostrar ${de - 1} e a 3ª série volta a ficar ativa. As matrículas de ${de} ficam guardadas.</p>
+      <div class="linha-acao"><button class="botao perigo pequeno" id="virada-desfazer">Voltar o sistema para ${de - 1}</button></div></div>` : ''}`;
+  const resumo = () => {
+    const v = [...document.querySelectorAll('[data-virada]')].map(x => x.value);
+    const passam = v.filter(x => /^\d+$/.test(x)).length, concl = v.filter(x => x === 'concluiu').length, nao = v.filter(x => x === 'nao').length;
+    $('#virada-resumo').innerHTML = `<strong>${passam}</strong> aluno(s) matriculados em ${para} · <strong>${concl}</strong> concluem o ensino médio${nao ? ` · <strong>${nao}</strong> sem matrícula em ${para}` : ''}`;
+    return { passam, concl, nao };
+  };
+  document.querySelectorAll('[data-virada]').forEach(x => x.onchange = resumo);
+  resumo();
+  $('#virada-ok').onclick = async (e) => {
+    const r = resumo();
+    if (prompt(`Virada de ${de} para ${para}:\n• ${r.passam} aluno(s) matriculados em ${para}\n• ${r.concl} concluem o ensino médio${r.nao ? `\n• ${r.nao} sem matrícula em ${para}` : ''}\n\nO sistema passa a mostrar ${para} para todos. Para confirmar, digite ${para}:`) !== String(para)) return;
+    const passam = [], concluem = [];
+    document.querySelectorAll('[data-virada]').forEach(x => {
+      if (x.value === 'concluiu') concluem.push(Number(x.dataset.virada));
+      else if (/^\d+$/.test(x.value)) passam.push({ aluno: Number(x.dataset.virada), turma: Number(x.value) });
+    });
+    e.target.disabled = true; e.target.textContent = 'Fazendo a virada…';
+    const { data, error } = await db.rpc('virada_ano', { p_de: de, p_para: para, p_passam: passam, p_concluem: concluem, p_copiar_horario: $('#virada-horario').checked });
+    if (error) { e.target.disabled = false; e.target.textContent = 'Tentar de novo'; $('#virada-msg').textContent = error.message; return; }
+    $('#virada-msg').innerHTML = `<strong>Pronto!</strong> ${data.passaram} aluno(s) matriculados em ${para}, ${data.concluiram} concluíram${data.horario ? `, ${data.horario} aulas copiadas para o horário` : ''}. O sistema vai recarregar em ${para}…`;
+    setTimeout(() => location.reload(), 3000);
+  };
+  if ($('#virada-desfazer')) $('#virada-desfazer').onclick = async (e) => {
+    if (prompt(`Voltar o sistema para ${de - 1}? Para confirmar, digite VOLTAR:`) !== 'VOLTAR') return;
+    e.target.disabled = true;
+    const { error } = await db.rpc('desfazer_virada', { p_para: de });
+    if (error) { e.target.disabled = false; return alert(error.message); }
+    location.reload();
   };
 }
 
