@@ -3116,8 +3116,27 @@ function importarAlunos() {
 function fecharFicha() {
   $('#fundo-ficha').classList.add('escondido'); $('#ficha').classList.remove('largo');
 }
-$('#fundo-ficha').onclick = (e) => { if (e.target.id === 'fundo-ficha') fecharFicha(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFicha(); });
+// algo foi preenchido/alterado na janela aberta e ainda não foi salvo?
+function fichaAlterada() {
+  const f = $('#ficha');
+  if (f.querySelector('#previa-foto img[src^="blob:"]')) return true;
+  return [...f.querySelectorAll('input, textarea, select')].some(el =>
+    el.type === 'file' ? !!(el.files && el.files.length)
+    : (el.type === 'checkbox' || el.type === 'radio') ? el.checked !== el.defaultChecked
+    : el.tagName === 'SELECT' ? [...el.options].some(o => o.selected !== o.defaultSelected)
+    : el.value !== el.defaultValue);
+}
+// clicar fora ou apertar Esc: num formulário (cadastro, edição) clicar fora não fecha;
+// se houver algo preenchido, pergunta antes de descartar
+function pedirFecharFicha(origem) {
+  if ($('#fundo-ficha').classList.contains('escondido')) return;
+  const formulario = !!$('#ficha').querySelector('#salvar-edicao');
+  if (origem === 'fora' && formulario) return;
+  if (fichaAlterada() && !confirm('Há informações preenchidas que ainda não foram salvas.\n\nFechar mesmo assim e perder o que foi preenchido?')) return;
+  fecharFicha();
+}
+$('#fundo-ficha').onclick = (e) => { if (e.target.id === 'fundo-ficha') pedirFecharFicha('fora'); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pedirFecharFicha('esc'); });
 
 // =====================================================================
 // PAINEL OLÍMPICO: agenda das olimpíadas e histórico olímpico dos alunos
