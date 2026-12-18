@@ -1825,7 +1825,7 @@ async function abrirFicha(id, aba) {
       ${responsaveis.map(r => `
         <div class="secao"><h3>Responsável</h3><div class="campos">
           ${campo('Nome', r.nome)}${campoFone('Telefone', r.telefone)}
-          ${estado.revelados?.has(id) ? `${campo('Endereço', r.endereco)}${campo('Bairro', r.bairro)}${campo('CEP', cep(r.cep))}` : ''}
+          ${estado.revelados?.has(id) ? `${campo('Endereço', r.endereco)}${campo('Bairro', r.bairro)}${campo('CEP', cep(r.cep))}${campo('Cidade', r.cidade)}` : ''}
         </div></div>`).join('')}
       ${pendencias.length ? `<div class="secao"><h3>Pendências no cadastro</h3>
         ${pendencias.map(p => `<div class="pendencia">${esc(p.problema)}${p.valor ? ` — <em>${esc(p.valor)}</em>` : ''}</div>`).join('')}</div>` : ''}
