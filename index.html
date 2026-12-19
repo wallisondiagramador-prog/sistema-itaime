@@ -505,6 +505,8 @@
   .imp-cab-aluno { display: flex; gap: 16px; align-items: center; margin: 10px 0 14px; padding-bottom: 10px; border-bottom: 1px solid #bbb; }
   .imp-cab-aluno .foto, .imp-cab-aluno .sem-foto { width: 32mm; height: 32mm; aspect-ratio: auto; border-radius: 6px; object-fit: cover; flex-shrink: 0; font-size: 22pt; }
   .imp-cab-aluno .campo-imp { margin: 4px 0; }
+  .ol-imp .imp-cab-aluno .campo-imp { font-size: 11pt; }
+  .ol-imp .imp-cab-aluno .campo-imp b { display: block; font-size: 9pt; color: #555; font-weight: 600; text-transform: uppercase; }
   .imp-oc-item { border-top: 1px solid #ccc; padding: 8px 0; break-inside: avoid; }
   .imp-cab-aluno + .imp-oc-item { border-top: 0; }
   .imp-oc-item .campo-imp { margin: 4px 0; }
@@ -1832,7 +1834,14 @@ async function abrirFicha(id, aba) {
       ${a.observacao ? `<div class="secao"><h3>Observação</h3><div>${esc(a.observacao)}</div></div>` : ''}
     ` : `<div class="secao"><p class="subtitulo" style="margin:0">Documentos, endereço e responsável ficam visíveis só para a coordenação.</p></div>`}`;
   $('#ficha .fechar').onclick = fecharFicha;
-  htmlOlimpiadasAluno(id).then(h => { if (h && $('#ficha-olimp')) $('#ficha-olimp').outerHTML = h; }).catch(() => {});
+  htmlOlimpiadasAluno(id).then(h => {
+    if (!h || !$('#ficha-olimp')) return;
+    $('#ficha-olimp').outerHTML = h;
+    if ($('#ol-imp-aluno')) $('#ol-imp-aluno').onclick = () => {
+      const { D, rs } = estado.olFicha;
+      imprimirResultadoOlimp(D, rs, 'Relatório olímpico do aluno', 'Todas as olimpíadas · todos os anos');
+    };
+  }).catch(() => {});
   if ($('#ver-boletim')) $('#ver-boletim').onclick = async () => { await carregarCortes(); mostrarBoletim(a, notasAluno || [], topo, id, freq, faltasDatas); };
   if ($('#editar-aluno')) $('#editar-aluno').onclick = () => { registrarConsulta(id, 'edicao'); mostrarEdicao(id, a, responsaveis, matricula, topo); };
   if ($('#revelar-docs')) $('#revelar-docs').onclick = async () => {
@@ -3341,13 +3350,18 @@ function olResultados(D, ed) {
   desenhar();
 }
 // folha impressa do resultado de uma olimpíada (ou de todas, no filtro atual): medalhistas primeiro, depois classificados
-function imprimirResultadoOlimp(D, lista, titulo, sub) {
+async function imprimirResultadoOlimp(D, lista, titulo, sub) {
   const nome = (id) => estado.alunos.get(id)?.nome || 'Aluno ' + id;
+  // um aluno só (busca pelo nome ou botão da ficha): relatório olímpico do aluno, com foto
+  const idsAlunos = [...new Set(lista.map(r => r.aluno_id))];
+  const umAluno = idsAlunos.length === 1 ? idsAlunos[0] : null;
+  if (umAluno) await carregarFotos([umAluno]);
   const turmaDe = (r) => nomeTurma(estado.matriculas.find(m => m.aluno_id === r.aluno_id && m.situacao === 'ativo')?.turma_id ?? r.turma_id);
   const umaOl = new Set(lista.map(r => r.olimpiada_id)).size === 1;
+  const variosAnos = new Set(lista.map(r => r.ano)).size > 1;
   const tabela = (rs, comResultado) => `<table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Turma</th>${umaOl ? '' : '<th>Olimpíada</th>'}<th>Fase</th>${comResultado ? '<th>Resultado</th>' : ''}</tr></thead><tbody>
     ${rs.map((r, i) => `<tr><td class="n">${i + 1}</td><td${comResultado ? ' class="forte"' : ''}>${esc(nome(r.aluno_id))}</td><td>${esc(turmaDe(r))}</td>${umaOl ? '' : `<td>${esc(siglaDe(D, r.olimpiada_id))}</td>`}
-      <td>${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''}</td>${comResultado ? `<td>${iconeResultado(r.resultado)} ${rotuloResultado(r.resultado)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+      <td>${variosAnos ? r.ano + ' · ' : ''}${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''}</td>${comResultado ? `<td>${iconeResultado(r.resultado)} ${rotuloResultado(r.resultado)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
   const porNome = (a, b) => nome(a.aluno_id).localeCompare(nome(b.aluno_id));
   const med = ordenarResultados(lista.filter(ehMedalha)).sort((a, b) => ordemResultado(a) - ordemResultado(b) || porNome(a, b));
   const cls = lista.filter(r => r.resultado === 'classificado').sort((a, b) => (a.fase || '').localeCompare(b.fase || '') || porNome(a, b));
@@ -3355,13 +3369,16 @@ function imprimirResultadoOlimp(D, lista, titulo, sub) {
   const conta = (k) => lista.filter(r => r.resultado === k).length;
   const resumo = [['ouro', 'ouro'], ['prata', 'prata'], ['bronze', 'bronze'], ['mencao', 'menção'], ['classificado', 'classificados']]
     .filter(([k]) => conta(k)).map(([k, n]) => `${iconeResultado(k)} ${conta(k)} ${n}`).join(' · ');
+  const cabAluno = !umAluno ? '' : `<div class="imp-cab-aluno">${htmlFoto(estado.alunos.get(umAluno) || { id: umAluno, nome: nome(umAluno) }, false)}
+    <div><div class="campo-imp"><b>Aluno</b>${esc(nome(umAluno))}${turmaDe(lista[0]) ? ' · ' + esc(turmaDe(lista[0])) : ''}</div>
+      <div class="campo-imp"><b>Resultados</b>${lista.length} ${lista.length === 1 ? 'registro' : 'registros'}${resumo ? ' — ' + resumo : ''}</div></div></div>`;
   $('#impressao').innerHTML = `<div class="ol-imp">
-    <div class="imp-topo"><h1>${esc(titulo)}</h1><span>ITA-IME · impresso em ${data(hojeLocal())}</span></div>
-    <p class="imp-sub">${esc(sub)}${resumo ? ' — ' + resumo : ''}</p>
+    <div class="imp-topo"><h1>${umAluno ? 'Relatório olímpico do aluno' : esc(titulo)}</h1><span>ITA-IME · impresso em ${data(hojeLocal())}</span></div>
+    ${cabAluno}<p class="imp-sub">${esc(sub)}${resumo && !umAluno ? ' — ' + resumo : ''}</p>
     ${med.length ? `<h2 class="reg-imp-h2">Medalhistas (${med.length})</h2>${tabela(med, true)}` : ''}
     ${cls.length ? `<h2 class="reg-imp-h2">Classificados para a próxima fase (${cls.length})</h2>${tabela(cls, false)}` : ''}
     ${outros.length ? `<h2 class="reg-imp-h2">Participação e outros (${outros.length})</h2>${tabela(outros, true)}` : ''}</div>`;
-  window.print();
+  imprimirQuandoCarregar();
 }
 function formResultadoOlimp(D, r) {
   const novo = !r;
@@ -3538,7 +3555,9 @@ async function htmlOlimpiadasAluno(id) {
   if (!rs?.length) return '';
   const sig = (oid) => (ol || []).find(o => o.id === oid)?.sigla || '?';
   const anos = [...new Set(rs.map(r => r.ano))].sort((a, b) => b - a);
-  return `<div class="secao"><h3>Olimpíadas</h3>${anos.map(a => `<div class="ol-ano-ficha"><strong>${a}</strong><div class="ol-res-lista">${ordenarResultados(rs.filter(r => r.ano === a)).map(r => `<span class="ol-res r-${r.resultado}${ehMedalha(r) ? '' : ' ol-sec'}">${iconeResultado(r.resultado)} ${esc(sig(r.olimpiada_id))} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`).join('')}</div>`;
+  estado.olFicha = { D: { olimpiadas: ol || [] }, rs };
+  return `<div class="secao"><div class="barra" style="margin:0"><h3 style="margin:0">Olimpíadas</h3><span class="espaco"></span>
+    <button class="botao leve pequeno" id="ol-imp-aluno">Imprimir relatório olímpico</button></div>${anos.map(a => `<div class="ol-ano-ficha"><strong>${a}</strong><div class="ol-res-lista">${ordenarResultados(rs.filter(r => r.ano === a)).map(r => `<span class="ol-res r-${r.resultado}${ehMedalha(r) ? '' : ' ol-sec'}">${iconeResultado(r.resultado)} ${esc(sig(r.olimpiada_id))} · ${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''} · ${rotuloResultado(r.resultado)}</span>`).join('')}</div></div>`).join('')}</div>`;
 }
 
 // ---------- Equipe (só administrador) ----------
