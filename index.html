@@ -506,6 +506,10 @@
   .imp-cab-aluno .foto, .imp-cab-aluno .sem-foto { width: 32mm; height: 32mm; aspect-ratio: auto; border-radius: 6px; object-fit: cover; flex-shrink: 0; font-size: 22pt; }
   .imp-cab-aluno .campo-imp { margin: 4px 0; }
   .ol-imp .imp-cab-aluno .campo-imp { font-size: 11pt; }
+  .ol-imp .imp-tabela td.nw { white-space: nowrap; }
+  .ol-imp .imp-tabela td.foto-td { width: 15mm; padding: 1mm; }
+  .ol-imp .imp-tabela td.foto-td .foto, .ol-imp .imp-tabela td.foto-td .sem-foto { width: 13mm; height: 13mm; aspect-ratio: auto; border-radius: 3px; object-fit: cover;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto; font-size: 7pt; background: #e8f3ec; color: #1f6b3a; }
   .ol-fotos-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 2mm 0 6mm; }
   .ol-foto-cartao { break-inside: avoid; page-break-inside: avoid; text-align: center; border: 1px solid #ccc; border-radius: 6px; padding: 3mm 2mm; font-size: 9pt; }
   .ol-foto-cartao .foto, .ol-foto-cartao .sem-foto { width: 30mm; height: 30mm; aspect-ratio: auto; border-radius: 6px; object-fit: cover; display: flex; margin: 0 auto 2mm; font-size: 20pt; }
@@ -3365,12 +3369,14 @@ async function imprimirResultadoOlimp(D, lista, titulo, sub) {
   // um aluno só (busca pelo nome ou botão da ficha): relatório olímpico do aluno, com foto
   const idsAlunos = [...new Set(lista.map(r => r.aluno_id))];
   const umAluno = idsAlunos.length === 1 ? idsAlunos[0] : null;
-  if (umAluno) await carregarFotos([umAluno]);
+  await carregarFotos(idsAlunos);
+  const comFoto = !umAluno; // relação de vários alunos: uma foto pequena em cada linha
+  const fotoTd = (id) => comFoto ? `<td class="foto-td">${htmlFoto(estado.alunos.get(id) || { id, nome: nome(id) }, false)}</td>` : '';
   const turmaDe = (r) => nomeTurma(estado.matriculas.find(m => m.aluno_id === r.aluno_id && m.situacao === 'ativo')?.turma_id ?? r.turma_id);
   const umaOl = new Set(lista.map(r => r.olimpiada_id)).size === 1;
   const variosAnos = new Set(lista.map(r => r.ano)).size > 1;
-  const tabela = (rs, comResultado) => `<table class="imp-tabela"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Turma</th>${umaOl ? '' : '<th>Olimpíada</th>'}<th>Fase</th>${comResultado ? '<th>Resultado</th>' : ''}</tr></thead><tbody>
-    ${rs.map((r, i) => `<tr><td class="n">${i + 1}</td><td${comResultado ? ' class="forte"' : ''}>${esc(nome(r.aluno_id))}</td><td>${esc(turmaDe(r))}</td>${umaOl ? '' : `<td>${esc(siglaDe(D, r.olimpiada_id))}</td>`}
+  const tabela = (rs, comResultado) => `<table class="imp-tabela"><thead><tr><th class="n">Nº</th>${comFoto ? '<th>Foto</th>' : ''}<th>Aluno</th><th>Turma</th>${umaOl ? '' : '<th>Olimpíada</th>'}<th>Fase</th>${comResultado ? '<th>Resultado</th>' : ''}</tr></thead><tbody>
+    ${rs.map((r, i) => `<tr><td class="n">${i + 1}</td>${fotoTd(r.aluno_id)}<td${comResultado ? ' class="forte"' : ''}>${esc(nome(r.aluno_id))}</td><td class="nw">${esc(turmaDe(r))}</td>${umaOl ? '' : `<td>${esc(siglaDe(D, r.olimpiada_id))}</td>`}
       <td>${variosAnos ? r.ano + ' · ' : ''}${esc(r.fase)}${r.nivel ? ' · ' + esc(r.nivel) : ''}</td>${comResultado ? `<td>${iconeResultado(r.resultado)} ${rotuloResultado(r.resultado)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
   const porNome = (a, b) => nome(a.aluno_id).localeCompare(nome(b.aluno_id));
   const med = ordenarResultados(lista.filter(ehMedalha)).sort((a, b) => ordemResultado(a) - ordemResultado(b) || porNome(a, b));
