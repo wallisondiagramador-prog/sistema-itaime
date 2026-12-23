@@ -1826,6 +1826,7 @@ async function abrirFicha(id, aba) {
       ${campoFone('Telefone', a.telefone)}${campo('E-mail', a.email)}
       ${a.data_nascimento !== undefined ? campo('Data de nascimento', data(a.data_nascimento)) : ''}
       ${a.tamanho_camisa !== undefined ? campo('Camisa (fardamento)', a.tamanho_camisa) + campo('Calça (fardamento)', a.tamanho_calca) : ''}
+      ${a.tipo_sanguineo !== undefined ? campo('Tipo sanguíneo', a.tipo_sanguineo) : ''}
     </div></div>
     ${completo ? `
       <div class="secao"><h3>Documentos e endereço</h3>
@@ -1971,8 +1972,9 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
   const ent = (nome, rotulo, valor, tipo = 'text', extra = '') =>
     `<div class="${extra}"><label for="ed-${nome}">${rotulo}</label><input type="${tipo}" id="ed-${nome}" value="${esc(valor || '')}"></div>`;
   // tamanho do fardamento: lista fixa, mas mantém um valor antigo que não esteja nela
-  const selTam = (nome, rotulo, valor) => {
-    const ops = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
+  const selTam = (nome, rotulo, valor) => selLista(nome, rotulo, valor, ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG']);
+  const selLista = (nome, rotulo, valor, lista) => {
+    const ops = [...lista];
     if (valor && !ops.includes(valor)) ops.push(valor);
     return `<div><label for="ed-${nome}">${rotulo}</label><select id="ed-${nome}"><option value="">Não informado</option>${ops.map(o =>
       `<option ${o === valor ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
@@ -2017,6 +2019,7 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
       ${ent('telefone', 'Telefone', telefone(a.telefone), 'tel')}
       ${ent('email', 'E-mail', a.email, 'email')}
       ${selTam('camisa', 'Camisa (fardamento)', a.tamanho_camisa)}${selTam('calca', 'Calça (fardamento)', a.tamanho_calca)}
+      ${selLista('sangue', 'Tipo sanguíneo', a.tipo_sanguineo, ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])}
     </div></div>
     <div class="secao"><h3>Documentos e endereço</h3><div class="form-edicao">
       ${ent('rg', 'RG', a.rg)}${ent('cpf', 'CPF', cpf(a.cpf))}
@@ -2092,10 +2095,10 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
     }
     let avisoFoto = '';
     {
-      const tam = { tamanho_camisa: v('camisa') || null, tamanho_calca: v('calca') || null };
-      if (novo || tam.tamanho_camisa !== (a.tamanho_camisa || null) || tam.tamanho_calca !== (a.tamanho_calca || null)) {
+      const tam = { tamanho_camisa: v('camisa') || null, tamanho_calca: v('calca') || null, tipo_sanguineo: v('sangue') || null };
+      if (novo || Object.keys(tam).some(k => tam[k] !== (a[k] || null))) {
         const r = await db.from('alunos').update(tam).eq('id', alunoId);
-        if (r.error) avisoFoto = 'O cadastro foi salvo, mas não consegui gravar o tamanho do fardamento: ' + r.error.message;
+        if (r.error) avisoFoto = 'O cadastro foi salvo, mas não consegui gravar o fardamento e o tipo sanguíneo: ' + r.error.message;
       }
     }
     if (fotoEscolhida) {
