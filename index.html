@@ -1977,10 +1977,17 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
     return `<div><label for="ed-${nome}">${rotulo}</label><select id="ed-${nome}"><option value="">Não informado</option>${ops.map(o =>
       `<option ${o === valor ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
   };
+  // responsável mora com o aluno: já vem marcado quando o endereço é o mesmo
+  const CAMPOS_END = ['endereco', 'bairro', 'cep', 'cidade'];
+  const soDig = (x) => String(x || '').replace(/\D/g, '');
+  const mesmoEnd = (r) => !!(a.endereco && r.endereco) && CAMPOS_END.every(k =>
+    (k === 'cep' ? soDig(a[k]) === soDig(r[k]) : String(a[k] || '').trim().toUpperCase() === String(r[k] || '').trim().toUpperCase()));
   const blocoResp = (r, i) => `
     <div class="secao resp" data-resp="${r.id || ''}"><h3>${r.id ? 'Responsável' : 'Novo responsável'}</h3><div class="form-edicao">
       ${ent(`r${i}-nome`, 'Nome', r.nome, 'text', 'largo')}
       ${ent(`r${i}-telefone`, 'Telefone', telefone(r.telefone), 'tel')}
+      <div class="largo"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:4px 0"><input type="checkbox" id="r${i}-mesmoend" data-mesmo-end style="width:auto;margin:0"
+        ${mesmoEnd(r) ? 'checked' : ''}> Endereço igual ao do aluno</label></div>
       ${ent(`r${i}-endereco`, 'Endereço', r.endereco)}
       ${ent(`r${i}-bairro`, 'Bairro', r.bairro)}
       ${ent(`r${i}-cep`, 'CEP', cep(r.cep))}
@@ -2041,6 +2048,17 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
   $('#ed-foto').onchange = aoEscolherFoto;
   $('#ed-foto-camera').onchange = aoEscolherFoto;
   $('#add-resp').onclick = () => { $('#lista-resp').insertAdjacentHTML('beforeend', blocoResp({}, novos++)); };
+  // "Endereço igual ao do aluno": copia o endereço do aluno e acompanha se ele for alterado
+  const copiarEnd = (div) => CAMPOS_END.forEach(k => { div.querySelector(`[id$="-${k}"]`).value = $('#ed-' + k).value; });
+  $('#lista-resp').addEventListener('change', (e) => {
+    if (e.target.matches('[data-mesmo-end]') && e.target.checked) copiarEnd(e.target.closest('.resp'));
+  });
+  $('#lista-resp').addEventListener('input', (e) => {
+    const div = e.target.closest('.resp'), caixa = div && div.querySelector('[data-mesmo-end]');
+    if (caixa && caixa.checked && CAMPOS_END.some(k => e.target.id.endsWith('-' + k))) caixa.checked = false;
+  });
+  CAMPOS_END.forEach(k => $('#ed-' + k).addEventListener('input', () =>
+    document.querySelectorAll('#lista-resp [data-mesmo-end]:checked').forEach(c => copiarEnd(c.closest('.resp')))));
   if (!novo && $('#ed-turma')) $('#ed-turma').onchange = () =>
     $('#motivo-turma-caixa').classList.toggle('escondido', Number($('#ed-turma').value) === turmaAtual);
   $('#cancelar-edicao').onclick = () => novo ? fecharFicha() : abrirFicha(id);
