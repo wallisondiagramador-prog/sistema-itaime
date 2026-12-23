@@ -1825,6 +1825,7 @@ async function abrirFicha(id, aba) {
     <div class="secao"><h3>Contato</h3><div class="campos">
       ${campoFone('Telefone', a.telefone)}${campo('E-mail', a.email)}
       ${a.data_nascimento !== undefined ? campo('Data de nascimento', data(a.data_nascimento)) : ''}
+      ${a.tamanho_camisa !== undefined ? campo('Camisa (fardamento)', a.tamanho_camisa) + campo('Calça (fardamento)', a.tamanho_calca) : ''}
     </div></div>
     ${completo ? `
       <div class="secao"><h3>Documentos e endereço</h3>
@@ -1969,6 +1970,13 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
   const turmaAtual = matricula?.turma_id;
   const ent = (nome, rotulo, valor, tipo = 'text', extra = '') =>
     `<div class="${extra}"><label for="ed-${nome}">${rotulo}</label><input type="${tipo}" id="ed-${nome}" value="${esc(valor || '')}"></div>`;
+  // tamanho do fardamento: lista fixa, mas mantém um valor antigo que não esteja nela
+  const selTam = (nome, rotulo, valor) => {
+    const ops = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
+    if (valor && !ops.includes(valor)) ops.push(valor);
+    return `<div><label for="ed-${nome}">${rotulo}</label><select id="ed-${nome}"><option value="">Não informado</option>${ops.map(o =>
+      `<option ${o === valor ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  };
   const blocoResp = (r, i) => `
     <div class="secao resp" data-resp="${r.id || ''}"><h3>${r.id ? 'Responsável' : 'Novo responsável'}</h3><div class="form-edicao">
       ${ent(`r${i}-nome`, 'Nome', r.nome, 'text', 'largo')}
@@ -2001,6 +2009,7 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
       ${ent('nascimento', 'Data de nascimento', a.data_nascimento, 'date')}
       ${ent('telefone', 'Telefone', telefone(a.telefone), 'tel')}
       ${ent('email', 'E-mail', a.email, 'email')}
+      ${selTam('camisa', 'Camisa (fardamento)', a.tamanho_camisa)}${selTam('calca', 'Calça (fardamento)', a.tamanho_calca)}
     </div></div>
     <div class="secao"><h3>Documentos e endereço</h3><div class="form-edicao">
       ${ent('rg', 'RG', a.rg)}${ent('cpf', 'CPF', cpf(a.cpf))}
@@ -2064,10 +2073,17 @@ function mostrarEdicao(id, a, responsaveis, matricula, topo) {
       }
     }
     let avisoFoto = '';
+    {
+      const tam = { tamanho_camisa: v('camisa') || null, tamanho_calca: v('calca') || null };
+      if (novo || tam.tamanho_camisa !== (a.tamanho_camisa || null) || tam.tamanho_calca !== (a.tamanho_calca || null)) {
+        const r = await db.from('alunos').update(tam).eq('id', alunoId);
+        if (r.error) avisoFoto = 'O cadastro foi salvo, mas não consegui gravar o tamanho do fardamento: ' + r.error.message;
+      }
+    }
     if (fotoEscolhida) {
       botao.textContent = 'Enviando foto…';
       const r = await enviarFoto(alunoId, dados.nome, fotoEscolhida);
-      if (r) avisoFoto = r;
+      if (r) avisoFoto = [avisoFoto, r].filter(Boolean).join('\n');
     }
     // atualiza o nome/contato/foto usados nas listas
     const { data: atual } = await db.from('alunos_basico').select('*').eq('id', alunoId).single();
